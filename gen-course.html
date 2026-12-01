@@ -58,6 +58,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .top-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
 .tbtn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:18px;padding:6px 13px;font-size:.82rem;cursor:pointer;white-space:nowrap}
 .tbtn:hover{background:rgba(255,255,255,.22)}
+.tbtn.reset{border-color:rgba(255,190,120,.7)}
+.tbtn.reset:hover{background:rgba(255,160,80,.22)}
 .menu-wrap{position:relative}
 .menu{position:absolute;right:0;top:calc(100% + 8px);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);min-width:250px;padding:6px;z-index:70}
 .menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:7px;cursor:pointer;font-size:.88rem}
@@ -383,12 +385,13 @@ dialog::backdrop{background:rgba(10,20,40,.5)}
         <button class="tbtn" data-act="menu" aria-haspopup="true" aria-expanded="false" id="menuBtn">Project ▾</button>
         <div class="menu" id="projMenu" hidden role="menu">
           <button role="menuitem" data-act="example">Load ELT 102 sample</button>
-          <button role="menuitem" data-act="blank">Start a blank course</button>
+          <button role="menuitem" data-act="reset">Reset and start a new course</button>
           <hr>
           <button role="menuitem" data-act="exportProj">Save project file (.json)</button>
           <button role="menuitem" data-act="importProj">Open project file…</button>
         </div>
       </div>
+      <button class="tbtn reset" data-act="reset" title="Clear every step and start a new course">↺ Reset</button>
       <button class="tbtn" id="themeBtn" data-act="theme">🌙 Dark</button>
     </div>
   </div>
@@ -398,8 +401,8 @@ dialog::backdrop{background:rgba(10,20,40,.5)}
   <nav class="stepnav" aria-label="Build steps">
     <ol id="stepList"></ol>
     <div class="nav-foot">
-      Your work saves automatically in this browser.
-      <br><button class="btn sm ghost danger" data-act="blank">Clear and start over</button>
+      Your work saves automatically in this browser until you reset.
+      <br><button class="btn sm ghost danger" data-act="reset">Reset and start over</button>
     </div>
   </nav>
 
@@ -728,6 +731,7 @@ dialog::backdrop{background:rgba(10,20,40,.5)}
         <button class="btn big" data-act="dlPrompt" data-ext="md">Download .md</button>
         <button class="btn big" data-act="dlPrompt" data-ext="txt">Download .txt</button>
         <button class="btn big ghost" data-act="exportProj">Save project file</button>
+        <button class="btn big ghost danger" data-act="reset">Reset and start over</button>
       </div>
     </section>
   </main>
@@ -2049,6 +2053,33 @@ async function copyText(t){
 }
 const slug = () => (S.course.code || S.course.title || 'course').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'course';
 
+/* ════════════════════ Reset ════════════════════ */
+/* Clears every step, uploaded documents, and saved browser data, then returns to step 1.
+   The light/dark theme choice is kept because it is a display preference, not course work. */
+async function resetStudio(){
+  closeMenu(); closePreview();
+  let saved = false;
+  if (hasWork()){
+    const v = await openDialog({
+      title:'Reset and start over?',
+      html:'<p>Reset clears every step: course details, uploaded documents, lessons, outcomes, ADA settings, team choices, and design. You return to step 1 with a blank course, and the cleared work cannot be recovered.</p><p>To keep this course, choose <strong>Save a copy, then reset</strong>. You can reopen the saved file later from Project ▸ Open project file.</p>',
+      actions:[{label:'Cancel', value:'no'}, {label:'Save a copy, then reset', value:'save'}, {label:'Reset', value:'yes', primary:true}]
+    });
+    if (v === 'save'){ await saveFile(`${slug()}-prompt-studio.json`, JSON.stringify(S, null, 2), 'application/json'); saved = true; }
+    else if (v !== 'yes') return;
+  }
+  S = defaultState();
+  UI.open.clear(); UI.bloomTab = 2; UI.lastPlo = null;
+  storageWarned = false;
+  try { localStorage.removeItem(LS_KEY); } catch(e) {}
+  $('#fileInput').value = ''; $('#projInput').value = ''; $('#dzBusy').hidden = true;
+  $('#dropzone').classList.remove('over');
+  renderVerbs(); renderAll(); changed();
+  window.scrollTo({top:0});
+  const first = $('#f-disc'); if (first) first.focus({preventScroll:true});
+  toast(saved ? 'Copy saved. The studio is reset to step 1.' : 'The studio is reset. Start with step 1.');
+}
+
 /* ════════════════════ Mutations ════════════════════ */
 const refreshLight = debounce(() => { renderPreview(); renderNav(); renderHeader(); }, 160);
 function changed(){ refreshLight(); save(); }
@@ -2076,11 +2107,8 @@ const ACT = {
     if (hasWork()){ const v = await openDialog({title:'Load the ELT 102 sample?', html:'<p>This replaces your current course. Save a project file first if you want to keep it.</p>', actions:[{label:'Cancel', value:'no'}, {label:'Load sample', value:'yes', primary:true}]}); if (v !== 'yes') return; }
     S = eltExample(); UI.open.clear(); renderAll(); changed(); toast('Loaded the ELT 102 sample');
   },
-  blank: async () => {
-    closeMenu();
-    if (hasWork()){ const v = await openDialog({title:'Start a blank course?', html:'<p>This clears every step, including uploaded documents. Save a project file first if you want to keep this course.</p>', actions:[{label:'Cancel', value:'no'}, {label:'Clear everything', value:'yes', primary:true}]}); if (v !== 'yes') return; }
-    S = defaultState(); UI.open.clear(); renderAll(); changed(); toast('Started a blank course');
-  },
+  reset: () => resetStudio(),
+  blank: () => resetStudio(),
   exportProj: () => { closeMenu(); saveFile(`${slug()}-prompt-studio.json`, JSON.stringify(S, null, 2), 'application/json'); },
   importProj: () => { closeMenu(); $('#projInput').click(); },
   // docs
