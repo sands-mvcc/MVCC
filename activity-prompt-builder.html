@@ -325,6 +325,7 @@ dialog::backdrop{background:rgba(10,20,40,.5)}
     <ol id="stepList"></ol>
     <div class="nav-foot">
       <p>Your work saves in this browser automatically. Save a project file to move it to another computer.</p>
+      <p class="owarn" id="saveWarn" role="status" hidden></p>
       <button class="btn sm ghost danger" type="button" data-act="blank">Clear and start over</button>
     </div>
   </nav>
@@ -557,7 +558,8 @@ dialog::backdrop{background:rgba(10,20,40,.5)}
       <div class="row-actions">
         <button class="btn primary" type="button" data-act="pickPage">Choose an activity file</button>
         <button class="btn" type="button" data-act="pastePage">Paste HTML instead</button>
-        <button class="btn" type="button" data-act="previewPage" id="pvPageBtn" disabled>Open the page in a new tab</button>
+        <button class="btn" type="button" data-act="previewPage" id="pvPageBtn" disabled>Preview the page in a new tab</button>
+        <button class="btn" type="button" data-act="downloadPage" id="dlPageBtn" disabled>Download the page</button>
       </div>
       <div id="checkOut"></div>
       <div class="note"><p><strong>These checks read the code; they do not replace testing.</strong> They cannot run the page, so they cannot confirm that the buttons actually work, that the answer key is right, that content built by JavaScript is accessible, or that a screen reader announces things well. Before you publish, also tab through every control with the keyboard, try a screen reader (NVDA on Windows or VoiceOver on a Mac), zoom to 400 percent, and run WAVE or axe in your browser.</p></div>
@@ -991,14 +993,41 @@ function defaultState(){
 }
 function newLessonRef(n){ return {id:uid(), n, file:'', title:'', desc:'', terms:'', scenario:'', misconceptions:''}; }
 function newAct(n){ return {id:uid(), n:n || 1, file:'', title:'', lesson:'', pattern:'case', desc:'', role:'', scenario:'', tasks:'', skills:'', terms:'', misconceptions:'', objectives:'', materials:'', notes:'', time:'', points:'', align:[], gened:[]}; }
+/* Checks and repairs a project from storage or a file before it becomes the live state.
+   Throws if the shape is wrong; replaces unsafe ids and fills missing fields. */
+function normalize(d){
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('not an object');
+  const C = deepMerge(defaultState(), d);
+  ['lessons','acts'].forEach(k => { if (!Array.isArray(C[k])) throw new Error('bad ' + k); });
+  ['course','program'].forEach(k => { if (!Array.isArray(C.outcomes[k])) throw new Error('bad outcomes'); });
+  if (!Array.isArray(C.outcomes.gened)) C.outcomes.gened = defaultState().outcomes.gened;
+  const map = {}; const safe = id => /^[A-Za-z0-9_-]{1,40}$/.test(String(id)) ? String(id) : (map[id] = map[id] || uid());
+  const str = v => typeof v === 'string' ? v : (v == null ? '' : String(v));
+  C.outcomes.course = C.outcomes.course.filter(o => o && typeof o === 'object').map(o => ({id:safe(o.id), text:str(o.text)}));
+  C.outcomes.program = C.outcomes.program.filter(o => o && typeof o === 'object').map(o => ({id:safe(o.id), text:str(o.text)}));
+  C.outcomes.gened = C.outcomes.gened.filter(g => g && typeof g === 'object').map(g => ({id:safe(g.id), name:str(g.name), on:g.on !== false}));
+  C.lessons = C.lessons.filter(l => l && typeof l === 'object').map((l, i) => { const n = Object.assign(newLessonRef(i + 1), l); n.id = safe(n.id); n.n = Math.max(1, Math.floor(+n.n) || i + 1); ['file','title','desc','terms','scenario','misconceptions'].forEach(k => n[k] = str(n[k])); return n; });
+  C.acts = C.acts.filter(a => a && typeof a === 'object').map((a, i) => {
+    const n = Object.assign(newAct(i + 1), a); n.id = safe(n.id); n.n = Math.max(1, Math.floor(+n.n) || i + 1);
+    Object.keys(newAct()).forEach(k => { if (!['n','align','gened'].includes(k)) n[k] = str(n[k]); });
+    n.lesson = n.lesson ? safe(n.lesson) : ''; if (!PATTERNS.some(p => p.k === n.pattern)) n.pattern = 'case';
+    n.align = (Array.isArray(n.align) ? n.align : []).map(safe); n.gened = (Array.isArray(n.gened) ? n.gened : []).map(safe);
+    return n; });
+  C.out.act = C.out.act ? safe(C.out.act) : ''; C.check.act = C.check.act ? safe(C.check.act) : '';
+  C.v = 1; C.tool = 'activity-page-studio';
+  return C;
+}
 function load(){
   const raw = storeGet(LS_KEY);
-  if (raw){ try { const d = JSON.parse(raw); if (d && d.v === 1 && d.tool === 'activity-page-studio') return deepMerge(defaultState(), d); } catch(e){} }
+  if (raw){ try { const d = JSON.parse(raw); if (d && d.v === 1 && d.tool === 'activity-page-studio') return normalize(d); } catch(e){} }
   return defaultState();
 }
 let S = load();
 const UI = {sel:null, checkHtml:'', checkResults:null, checkName:''};
-const save = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => storeSet(LS_KEY, JSON.stringify(S)), 250); }; })();
+const save = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => {
+  const ok = storeSet(LS_KEY, JSON.stringify(S)); const w = document.getElementById('saveWarn');
+  if (w){ w.hidden = ok; w.textContent = ok ? '' : 'Not saved in this browser. Storage is blocked or full. Use Project, then "Save project file" to keep your work.'; }
+}, 250); }; })();
 
 const unit = () => S.course.unit || 'Lesson';
 const units = () => unit() === 'Day' ? 'Days' : unit() + 's';
@@ -1017,7 +1046,11 @@ const allOutcomes = () => [
 ];
 const patternOf = k => PATTERNS.find(p => p.k === k) || PATTERNS[0];
 const codeSlug = () => (trimv(S.course.code) || 'course').toLowerCase().replace(/[^a-z0-9]+/g, '');
-const storeKeyOf = a => `${codeSlug()}:${fileOfAct(a).replace(/\.html?$/i, '')}:state`;
+const storeKeyOf = a => {
+  const f = fileOfAct(a), stem = f.replace(/\.html?$/i, '');
+  const clash = S.acts.some(o => o !== a && fileOfAct(o) !== f && fileOfAct(o).replace(/\.html?$/i, '').toLowerCase() === stem.toLowerCase());
+  return `${codeSlug()}:${clash ? f.replace(/\./g, '-') : stem}:state`;
+};
 function readingBand(){
   if (S.page.reading !== 'auto') return S.page.reading;
   const L = S.course.level;
@@ -1045,11 +1078,7 @@ function guessPattern(text){
 
 /* ════════════════════ Launch page import ════════════════════ */
 function applyLaunch(R, A, name){
-  const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  if (S.launch.loaded && R.course.code && trimv(S.course.code) && norm(R.course.code) !== norm(S.course.code)){
-    const keep = {design:{mode:S.design.mode}, out:{model:S.out.model, format:S.out.format, questions:S.out.questions, workflow:S.out.workflow}, page:S.page};
-    S = deepMerge(defaultState(), keep); S.step = 1;
-  }
+  if (otherCourse(R.course.code)) S = freshState();
   const c = S.course;
   if (R.course.code) c.code = R.course.code; if (R.course.title) c.title = R.course.title;
   if (R.course.institution && !trimv(c.institution)) c.institution = R.course.institution;
@@ -1064,8 +1093,8 @@ function applyLaunch(R, A, name){
   const aw = cap(A.prefix || ''); if (['Activity','Exercise','Practice','Worksheet','Challenge'].includes(aw)) c.actWord = aw;
   if (R.outcomes.programAbbr) S.outcomes.programAbbr = R.outcomes.programAbbr;
   if (R.outcomes.genedAbbr) S.outcomes.genedAbbr = R.outcomes.genedAbbr;
-  const addOut = (arr, list) => list.forEach(t => { if (!arr.some(o => o.text === t)) arr.push({id:uid(), text:t}); });
-  addOut(S.outcomes.course, R.outcomes.course); addOut(S.outcomes.program, R.outcomes.program);
+  const addOut = (arr, list) => list.map(t => { let o = arr.find(z => z.text === t); if (!o){ o = {id:uid(), text:t}; arr.push(o); } return o.id; });
+  const coIds = addOut(S.outcomes.course, R.outcomes.course), ploIds = addOut(S.outcomes.program, R.outcomes.program);
   /* lessons, kept only as link targets and context */
   const oldL = S.lessons;
   S.lessons = R.lessons.map(l => { const o = oldL.find(x => x.n === l.n) || newLessonRef(l.n); return Object.assign(o, {n:l.n, file:l.file || o.file, title:l.title || o.title, desc:l.desc || o.desc, terms:l.terms || o.terms, badges:l.badges || []}); });
@@ -1077,56 +1106,82 @@ function applyLaunch(R, A, name){
     const L = x.lesson ? S.lessons.find(l => l.n === x.lesson) : null;
     if (L){ a.lesson = L.id;
       if (!a.align.length && L.badges) L.badges.forEach(b => { const [abbr, num] = b.split(' '); const k = +num - 1;
-        if (abbr === S.outcomes.programAbbr && S.outcomes.program[k]) a.align.push(S.outcomes.program[k].id);
+        if (abbr === S.outcomes.programAbbr && ploIds[k]) a.align.push(ploIds[k]);
         else if (abbr === S.outcomes.genedAbbr && S.outcomes.gened[k]) a.gened.push(S.outcomes.gened[k].id);
-        else if (/^(CO|SLO)$/.test(abbr) && S.outcomes.course[k]) a.align.push(S.outcomes.course[k].id); });
+        else if (/^(CO|SLO)$/.test(abbr) && coIds[k]) a.align.push(coIds[k]); });
     }
     a.pattern = oldA.includes(a) ? a.pattern : guessPattern(a.title + ' ' + a.desc);
     return a;
   });
+  /* keep activities the instructor added by hand that the launch page does not link yet */
+  oldA.forEach(o => { if (!S.acts.includes(o)) S.acts.push(o); });
+  S.acts.sort((p, q) => p.n - q.n);
   if (!S.out.act || actIndex(S.out.act) < 0) S.out.act = S.acts[0]?.id || '';
   UI.sel = S.acts[0]?.id || null;
 }
-function importLaunchHtml(html, name){
+const normCode = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const otherCourse = code => !!(code && trimv(S.course.code) && normCode(code) !== normCode(S.course.code));
+/* A new project that keeps only the instructor's tool preferences, nothing about the previous course */
+function freshState(){
+  return deepMerge(defaultState(), {design:{mode:S.design.mode}, out:{model:S.out.model, format:S.out.format, questions:S.out.questions, workflow:S.out.workflow}});
+}
+async function importLaunchHtml(html, name){
   try {
     const doc = new DOMParser().parseFromString(html, 'text/html');
     const R = parseLaunch(doc, html);
     const anchorIds = new Set([...doc.querySelectorAll('[id]')].map(e => e.id));
     R.launch.activitiesAnchor = ['activities','exercises','learning-activities','practice','assignments'].find(id => anchorIds.has(id)) || '';
     const A = parseActivities(doc, R);
-    if (!A.list.length && !R.lessons.length && !Object.keys(R.launch.tokens).length) toast('No activities, lessons, or design values were found. Check that this is the course launch page.');
+    if (!A.list.length && !R.lessons.length && !Object.keys(R.launch.tokens).length) return toast('No activities, lessons, or design values were found, so nothing was changed. Check that this is the course launch page.');
+    if (otherCourse(R.course.code) && hasWork() && !(await confirmReplace(`This launch page is for ${R.course.code}, not ${S.course.code}. Reading it`))) return;
     applyLaunch(R, A, name); renderAll(); changed();
     toast(`Read ${name}: ${A.list.length} ${A.list.length === 1 ? AW().toLowerCase() : awPlural().toLowerCase()}, ${R.lessons.length} ${units().toLowerCase()}, ${Object.keys(R.launch.tokens).length} design values`);
   } catch(e){ console.error(e); toast('That file could not be read as HTML.'); }
 }
 /* Lesson Page Studio project → activities. Lesson Page Studio keeps each lesson's activity file and title. */
 function fromLps(d){
-  if (!d || d.tool !== 'lesson-page-studio' || !Array.isArray(d.lessons)) throw new Error('not lps');
-  const keep = defaultState();
-  S = deepMerge(keep, {course:d.course || {}, outcomes:d.outcomes || keep.outcomes, design:d.design || {}, launch:Object.assign({}, d.launch || {}, {activitiesAnchor:''})});
-  S.course.actWord = 'Activity'; S.course.actPrefix = 'activity';
-  S.lessons = d.lessons.map((l, i) => Object.assign(newLessonRef(i + 1), {id:l.id || uid(), file:'', title:l.title || '', desc:l.desc || '', terms:l.terms || '', scenario:l.scenario || '', misconceptions:l.misconceptions || ''}));
-  S.acts = [];
+  if (!d || d.tool !== 'lesson-page-studio' || !Array.isArray(d.lessons) || d.lessons.some(l => !l || typeof l !== 'object')) throw new Error('not lps');
+  const C = freshState();
+  const keepPrefs = {mode:C.design.mode};
+  Object.assign(C.course, d.course && typeof d.course === 'object' ? d.course : {});
+  if (d.outcomes && typeof d.outcomes === 'object') C.outcomes = deepMerge(C.outcomes, d.outcomes);
+  if (d.design && typeof d.design === 'object') C.design = Object.assign(deepMerge(C.design, d.design), keepPrefs);
+  if (d.launch && typeof d.launch === 'object') C.launch = Object.assign(deepMerge(C.launch, d.launch), {activitiesAnchor:''});
+  C.course.actWord = 'Activity'; C.course.actPrefix = 'activity'; C.course.sections = ''; C.course.lms = '';
+  C.lessons = d.lessons.map((l, i) => Object.assign(newLessonRef(i + 1), {id:l.id || uid(), title:l.title || '', desc:l.desc || '', terms:l.terms || '', scenario:l.scenario || '', misconceptions:l.misconceptions || ''}));
   d.lessons.forEach((l, i) => {
     if (!l.actOn || !trimv(l.actFile)) return;
-    const m = l.actFile.match(/(\d{1,3})\.html?$/); const a = newAct(m ? +m[1] : S.acts.length + 1);
-    Object.assign(a, {file:l.actFile, title:l.actTitle || '', lesson:S.lessons[i].id, terms:l.terms || '', misconceptions:l.misconceptions || '', align:(l.align || []).slice(), gened:(l.gened || []).slice()});
-    a.pattern = guessPattern(a.title); S.acts.push(a);
+    const m = String(l.actFile).match(/(\d{1,3})\.html?$/); const a = newAct(m ? +m[1] : C.acts.length + 1);
+    Object.assign(a, {file:String(l.actFile), title:l.actTitle || '', lesson:C.lessons[i].id, terms:l.terms || '', misconceptions:l.misconceptions || '', align:Array.isArray(l.align) ? l.align.slice() : [], gened:Array.isArray(l.gened) ? l.gened.slice() : []});
+    a.pattern = guessPattern(a.title); C.acts.push(a);
   });
-  S.out.act = S.acts[0]?.id || ''; UI.sel = S.out.act;
+  C.out.act = C.acts[0]?.id || '';
+  return normalize(C);
 }
+/* Course Prompt Studio (gen-course.html) project. Version 3 uses plos and lessons[].plos/clos; older files use outcomes. */
 function fromCps(d){
-  if (!d || !d.course || !Array.isArray(d.lessons)) throw new Error('not cps');
-  const c = d.course;
-  Object.assign(S.course, {discipline:c.discipline || '', code:c.code || '', title:c.title || '', level:c.level || S.course.level, delivery:c.delivery || S.course.delivery, institution:c.institution || '', department:c.department || '', audience:c.audience || '', description:c.description || '', standards:c.alignment || '', unit:c.unit || 'Lesson'});
-  S.outcomes.course = (d.outcomes || []).map(o => ({id:o.id || uid(), text:o.text || ''}));
-  S.lessons = d.lessons.map((l, i) => Object.assign(newLessonRef(i + 1), {id:l.id || uid(), title:l.title || '', desc:l.desc || '', terms:l.terms || ''}));
-  S.acts = S.lessons.map((l, i) => Object.assign(newAct(i + 1), {title:'', lesson:l.id, terms:l.terms, align:(d.lessons[i].outcomes || []).slice()}));
-  if (d.design){ S.design.primary = d.design.primary || S.design.primary; S.design.accent = d.design.accent || S.design.accent; }
-  S.out.act = S.acts[0]?.id || ''; UI.sel = S.out.act;
+  if (!d || !d.course || typeof d.course !== 'object' || !Array.isArray(d.lessons) || d.lessons.some(l => !l || typeof l !== 'object')) throw new Error('not cps');
+  const C = freshState(); const c = d.course;
+  Object.assign(C.course, {discipline:c.discipline || '', code:c.code || '', title:c.title || '', level:c.level || C.course.level, delivery:c.delivery || C.course.delivery, institution:c.institution || '', department:c.department || '', audience:c.audience || '', description:c.description || '', standards:c.alignment || '', unit:c.unit || 'Lesson'});
+  const v3 = Array.isArray(d.plos);
+  const outs = (v3 ? d.plos : (d.outcomes || [])).filter(o => o && typeof o === 'object').map(o => ({id:o.id || uid(), text:o.text || ''}));
+  if (v3) C.outcomes.program = outs; else C.outcomes.course = outs;
+  const cloN = {comm:1, crit:2, div:3, info:4, quant:5};
+  const doms = Object.fromEntries((d.domains || []).filter(Boolean).map(x => [x.id, x.name]));
+  C.lessons = d.lessons.map((l, i) => Object.assign(newLessonRef(i + 1), {id:l.id || uid(), title:l.title || '', desc:l.desc || '', terms:l.terms || ''}));
+  d.lessons.forEach((l, i) => {
+    if (l.hasActivity === false) return;
+    const a = Object.assign(newAct(i + 1), {title:l.activity || '', lesson:C.lessons[i].id, terms:l.terms || '', desc:'',
+      align:(v3 ? l.plos : l.outcomes) || [], gened:(Array.isArray(l.clos) ? l.clos : []).map(k => cloN[k] ? 'g' + cloN[k] : null).filter(Boolean)});
+    if (!Array.isArray(a.align)) a.align = [];
+    a.pattern = guessPattern(a.title + ' ' + (doms[l.domain] || '')); C.acts.push(a);
+  });
+  if (d.design){ C.design.primary = d.design.primary || C.design.primary; C.design.accent = d.design.accent || C.design.accent; }
+  C.out.act = C.acts[0]?.id || '';
+  return normalize(C);
 }
 function loadSample(){
-  fromLps(JSON.parse(JSON.stringify(SAMPLE)));
+  S = fromLps(JSON.parse(JSON.stringify(SAMPLE))); UI.sel = S.out.act;
   S.course.sections = '170, 171'; S.course.lms = 'Canvas';
   const a = S.acts.find(x => /activity03/.test(x.file));
   if (a) Object.assign(a, {pattern:'problems',
@@ -1216,21 +1271,21 @@ function outcomeRows(kind){
   const list = S.outcomes[kind]; const abbr = kind === 'course' ? 'CO' : (S.outcomes.programAbbr || 'PLO');
   if (!list.length) return `<p class="empty">${kind === 'course' ? 'No course outcomes yet.' : 'None. Leave empty if your course does not use program outcomes.'}</p>`;
   return list.map((o, i) => { const w = verbCheck(o.text); return `<div class="orow"><span class="onum${kind === 'program' ? ' prog' : ''}" aria-hidden="true">${esc(abbr)} ${i + 1}</span>
-    <div><label class="sr-only" for="o-${o.id}">${kind === 'course' ? 'Course outcome' : 'Program outcome'} ${i + 1}</label><textarea id="o-${o.id}" data-out="${kind}" data-i="${i}" rows="2">${esc(o.text)}</textarea>${w ? `<p class="owarn">${esc(w)}</p>` : ''}</div>
+    <div><label class="sr-only" for="o-${esc(o.id)}">${kind === 'course' ? 'Course outcome' : 'Program outcome'} ${i + 1}</label><textarea id="o-${esc(o.id)}" data-out="${kind}" data-i="${i}" rows="2">${esc(o.text)}</textarea>${w ? `<p class="owarn">${esc(w)}</p>` : ''}</div>
     <button class="iconbtn danger" type="button" data-act="delOutcome" data-kind="${kind}" data-i="${i}" aria-label="Delete ${kind} outcome ${i + 1}">✕</button></div>`; }).join('');
 }
 function renderOutcomes(){
   $('#courseOutcomes').innerHTML = outcomeRows('course');
   $('#progOutcomes').innerHTML = outcomeRows('program');
-  $('#genedList').innerHTML = S.outcomes.gened.map((g, i) => `<div class="check"><input type="checkbox" id="ge-${g.id}" data-gened="${i}" ${g.on ? 'checked' : ''}><span style="flex:1"><label for="ge-${g.id}"><strong>${esc(S.outcomes.genedAbbr || 'CLO')} ${i + 1}</strong></label>
-    <label class="sr-only" for="gn-${g.id}">Name of ${esc(S.outcomes.genedAbbr || 'CLO')} ${i + 1}</label><input type="text" id="gn-${g.id}" data-gname="${i}" value="${esc(g.name)}"></span></div>`).join('');
+  $('#genedList').innerHTML = S.outcomes.gened.map((g, i) => `<div class="check"><input type="checkbox" id="ge-${esc(g.id)}" data-gened="${i}" ${g.on ? 'checked' : ''}><span style="flex:1"><label for="ge-${esc(g.id)}"><strong>${esc(S.outcomes.genedAbbr || 'CLO')} ${i + 1}</strong></label>
+    <label class="sr-only" for="gn-${esc(g.id)}">Name of ${esc(S.outcomes.genedAbbr || 'CLO')} ${i + 1}</label><input type="text" id="gn-${esc(g.id)}" data-gname="${i}" value="${esc(g.name)}"></span></div>`).join('');
 }
 
 function actOk(a){ return trimv(a.title) && a.align.length; }
 function renderActs(){
   const list = $('#actList');
   if (!UI.sel || actIndex(UI.sel) < 0) UI.sel = S.acts[0]?.id || null;
-  list.innerHTML = S.acts.length ? S.acts.map(a => { const ok = actOk(a); return `<li><button type="button" class="lbtn" data-act="selAct" data-id="${a.id}" aria-current="${a.id === UI.sel}"><span class="n">${pad(a.n)}</span><span>${esc(a.title || 'Untitled')}</span><span class="st ${ok ? 'ok' : 'no'}" aria-hidden="true">${ok ? '✓' : '•'}</span><span class="sr-only">${ok ? '' : ', needs a title or outcomes'}</span></button></li>`; }).join('') : `<li class="empty">No ${esc(awPlural().toLowerCase())} yet.</li>`;
+  list.innerHTML = S.acts.length ? S.acts.map(a => { const ok = actOk(a); return `<li><button type="button" class="lbtn" data-act="selAct" data-id="${esc(a.id)}" aria-current="${a.id === UI.sel}"><span class="n">${pad(a.n)}</span><span>${esc(a.title || 'Untitled')}</span><span class="st ${ok ? 'ok' : 'no'}" aria-hidden="true">${ok ? '✓' : '•'}</span><span class="sr-only">${ok ? '' : ', needs a title or outcomes'}</span></button></li>`; }).join('') : `<li class="empty">No ${esc(awPlural().toLowerCase())} yet.</li>`;
   const ed = $('#actEditor'); const i = actIndex(UI.sel);
   if (i < 0){ ed.innerHTML = `<div class="empty">Load your launch page in step 1, or add ${/^[AEIOU]/.test(AW()) ? 'an' : 'a'} ${esc(AW().toLowerCase())}.</div>`; return; }
   const a = S.acts[i]; const W = AW(), w = W.toLowerCase(); const b = k => `data-bind="acts.${i}.${k}"`;
@@ -1242,7 +1297,7 @@ function renderActs(){
       <div class="field"><label class="lbl" for="a-n">${esc(W)} number</label><input id="a-n" type="number" min="1" max="999" ${b('n')} data-rerender="actList"></div>
       <div class="field"><label class="lbl" for="a-file">File name</label><input id="a-file" type="text" ${b('file')} placeholder="${esc(aprefix() + pad(a.n))}.html"></div>
       <div class="field wide"><label class="lbl" for="a-lesson">${esc(unit())} it follows</label>
-        <select id="a-lesson" ${b('lesson')}><option value="">Not linked to a ${esc(unit().toLowerCase())}</option>${S.lessons.map(l => `<option value="${l.id}">${esc(unit())} ${l.n}: ${esc(l.title || 'Untitled')}</option>`).join('')}</select>
+        <select id="a-lesson" ${b('lesson')}><option value="">Not linked to a ${esc(unit().toLowerCase())}</option>${S.lessons.map(l => `<option value="${esc(l.id)}">${esc(unit())} ${l.n}: ${esc(l.title || 'Untitled')}</option>`).join('')}</select>
         <p class="hint">${L ? `The page links back to ${esc(lessonFile(L))}, and the prompt uses that ${esc(unit().toLowerCase())}'s description and key terms.` : `Pick the ${esc(unit().toLowerCase())} this ${esc(w)} practices so the page links back to it.`}</p></div>
     </div>
     <h4>${esc(W)} type</h4>
@@ -1262,10 +1317,10 @@ function renderActs(){
       <div class="field"><label class="lbl" for="a-notes">Other notes for the AI <span class="hint">(optional)</span></label><textarea id="a-notes" ${b('notes')}></textarea></div>
     </div>
     <h4>Outcomes this ${esc(w)} supports</h4>
-    ${outs.length ? `<div class="align">${outs.map(o => `<label class="check"><input type="checkbox" data-align="${o.id}" ${a.align.includes(o.id) ? 'checked' : ''}><span><strong>${esc(o.short)}</strong> ${esc(o.text.slice(0, 160))}${o.text.length > 160 ? '…' : ''}</span></label>`).join('')}</div>` : `<p class="note">Add course outcomes in step 3 first.</p>`}
-    ${S.outcomes.gened.some(g => g.on) ? `<h4>${esc(S.outcomes.genedName)}</h4><div class="gened">${S.outcomes.gened.map((g, k) => g.on ? `<label class="check"><input type="checkbox" data-gal="${g.id}" ${a.gened.includes(g.id) ? 'checked' : ''}><span><strong>${esc(S.outcomes.genedAbbr)} ${k + 1}</strong> ${esc(g.name)}</span></label>` : '').join('')}</div>` : ''}
-    <div class="row-actions"><button class="btn sm" type="button" data-act="useAct" data-id="${a.id}">Build the prompt for this ${esc(w)}</button>
-      <button class="btn sm ghost danger" type="button" data-act="delAct" data-id="${a.id}" style="margin-left:auto">Remove ${esc(w)}</button></div>
+    ${outs.length ? `<div class="align">${outs.map(o => `<label class="check"><input type="checkbox" data-align="${esc(o.id)}" ${a.align.includes(o.id) ? 'checked' : ''}><span><strong>${esc(o.short)}</strong> ${esc(o.text.slice(0, 160))}${o.text.length > 160 ? '…' : ''}</span></label>`).join('')}</div>` : `<p class="note">Add course outcomes in step 3 first.</p>`}
+    ${S.outcomes.gened.some(g => g.on) ? `<h4>${esc(S.outcomes.genedName)}</h4><div class="gened">${S.outcomes.gened.map((g, k) => g.on ? `<label class="check"><input type="checkbox" data-gal="${esc(g.id)}" ${a.gened.includes(g.id) ? 'checked' : ''}><span><strong>${esc(S.outcomes.genedAbbr)} ${k + 1}</strong> ${esc(g.name)}</span></label>` : '').join('')}</div>` : ''}
+    <div class="row-actions"><button class="btn sm" type="button" data-act="useAct" data-id="${esc(a.id)}">Build the prompt for this ${esc(w)}</button>
+      <button class="btn sm ghost danger" type="button" data-act="delAct" data-id="${esc(a.id)}" style="margin-left:auto">Remove ${esc(w)}</button></div>
   </div>`;
   fillBindings(ed); renderObjWarn();
 }
@@ -1297,7 +1352,7 @@ function renderDesign(){
   $('#a11yList').innerHTML = A11Y.map((a, i) => `<div class="check fixed"><input type="checkbox" checked disabled id="ax-${i}"><label for="ax-${i}">${esc(a.label)}<small>${esc(a.text)}</small></label></div>`).join('');
 }
 function renderSelects(){
-  const opts = S.acts.map(a => `<option value="${a.id}">${esc(AW())} ${a.n}: ${esc(a.title || 'Untitled')}</option>`).join('') || `<option value="">No ${esc(awPlural().toLowerCase())} yet</option>`;
+  const opts = S.acts.map(a => `<option value="${esc(a.id)}">${esc(AW())} ${a.n}: ${esc(a.title || 'Untitled')}</option>`).join('') || `<option value="">No ${esc(awPlural().toLowerCase())} yet</option>`;
   ['#f-outlesson', '#pv-lesson', '#f-chklesson'].forEach(s => { $(s).innerHTML = opts; });
   if (!S.out.act && S.acts[0]) S.out.act = S.acts[0].id;
   if (!S.check.act || actIndex(S.check.act) < 0) S.check.act = S.out.act;
@@ -1306,6 +1361,8 @@ function renderSelects(){
 }
 
 /* ════════════════════ Readiness ════════════════════ */
+function keyClash(a){ return !!(a && S.design.themeAttr !== 'none' && normCode(S.design.themeKey) && trimv(S.design.themeKey).toLowerCase() === storeKeyOf(a).toLowerCase()); }
+function clashMsg(a){ return `The theme key "${trimv(S.design.themeKey)}" is the same as this ${AW().toLowerCase()}'s saved-work key. Change the theme key in step 6 so Start cannot erase the theme setting.`; }
 function readiness(){
   const i = curAct(); const a = S.acts[i]; const c = S.course; const R = [];
   const add = (ok, text, step) => R.push({ok:!!ok, text, step});
@@ -1321,6 +1378,7 @@ function readiness(){
   add(a && (trimv(a.desc) || trimv(a.tasks) || trimv(a.skills)), `What students do, their tasks, or their skills`, 4);
   add(a && (trimv(a.scenario) || trimv(a.role) || a.pattern !== 'case'), 'A scenario or role for a case activity', 4);
   add(trimv(S.design.themeKey) || S.design.themeAttr === 'none', 'Theme storage key', 6);
+  add(!keyClash(a), 'Theme key is different from the saved-work key', 6);
   add(S.launch.loaded || (trimv(S.design.primary) && trimv(S.design.headFont)), 'Launch page or design values', 1);
   return R;
 }
@@ -1660,7 +1718,7 @@ function runChecks(html, i){
   return {out, doc};
 }
 function renderCheck(){
-  const box = $('#checkOut'); $('#pvPageBtn').disabled = !UI.checkHtml;
+  const box = $('#checkOut'); $('#pvPageBtn').disabled = !UI.checkHtml; $('#dlPageBtn').disabled = !UI.checkHtml;
   if (!UI.checkResults){ box.innerHTML = ''; return; }
   const R = UI.checkResults; const cnt = st => R.filter(r => r.st === st).length;
   const order = {fail:0, warn:1, info:2, pass:3};
@@ -1703,7 +1761,7 @@ async function copyText(t){
 const slug = () => (trimv(S.course.code) || 'course').toLowerCase().replace(/[^a-z0-9]+/g, '-');
 function closePreview(){ $('#preview').classList.remove('open'); $('#scrim').classList.remove('open'); $('.pv-open').setAttribute('aria-expanded', 'false'); }
 function closeMenu(){ $('#projMenu').hidden = true; $('#menuBtn').setAttribute('aria-expanded', 'false'); }
-function hasWork(){ return !!(S.course.title || S.acts.length || S.outcomes.course.length); }
+function hasWork(){ const strip = o => JSON.stringify(Object.assign({}, o, {step:1, out:{}, check:{}})); return strip(S) !== strip(defaultState()); }
 function setTheme(t){ document.documentElement.dataset.theme = t; $('#themeBtn').setAttribute('aria-pressed', String(t === 'dark')); storeSet(THEME_KEY, t); }
 async function confirmReplace(what){
   if (!hasWork()) return true;
@@ -1737,9 +1795,9 @@ const ACT = {
     if (v !== 'yes') return; S.acts.splice(i, 1); UI.sel = S.acts[Math.max(0, i - 1)]?.id || null; if (actIndex(S.out.act) < 0) S.out.act = UI.sel || ''; renderActs(); renderSelects(); changed();
   },
   useAct: el => { S.out.act = el.dataset.id; renderSelects(); changed(); showStep(7); },
-  copy: async () => { const t = assemble(); if (!t) return toast(`Add ${/^[AEIOU]/.test(AW()) ? 'an' : 'a'} ${AW().toLowerCase()} first.`); const ok = await copyText(t); toast(ok ? `Prompt copied.${S.design.mode === 'attach' && S.launch.loaded ? ' Attach index.html when you paste it.' : ''}` : 'Copy was blocked. Select the prompt text and copy it.'); },
-  dlPrompt: () => { const i = curAct(); if (i < 0) return toast(`Add ${/^[AEIOU]/.test(AW()) ? 'an' : 'a'} ${AW().toLowerCase()} first.`); saveFile(`${slug()}-${fileOfAct(S.acts[i]).replace(/\.html?$/i, '')}-prompt.md`, assemble(i), 'text/markdown'); },
-  dlAll: () => { if (!S.acts.length) return toast(`Add ${/^[AEIOU]/.test(AW()) ? 'an' : 'a'} ${AW().toLowerCase()} first.`); const all = S.acts.map((a, i) => `<\!-- ===== ${AW()} ${a.n}: ${a.title} (${fileOfAct(a)}) ===== -->\n\n${assemble(i)}`).join('\n\n\n'); saveFile(`${slug()}-all-${aprefix()}-prompts.md`, all, 'text/markdown'); toast(`Downloaded ${S.acts.length} prompts`); },
+  copy: async () => { const ci = curAct(); if (keyClash(S.acts[ci])) return toast(clashMsg(S.acts[ci])); const t = assemble(); if (!t) return toast(`Add ${/^[AEIOU]/.test(AW()) ? 'an' : 'a'} ${AW().toLowerCase()} first.`); const ok = await copyText(t); toast(ok ? `Prompt copied.${S.design.mode === 'attach' && S.launch.loaded ? ' Attach index.html when you paste it.' : ''}` : 'Copy was blocked. Select the prompt text and copy it.'); },
+  dlPrompt: () => { const i = curAct(); if (keyClash(S.acts[i])) return toast(clashMsg(S.acts[i])); if (i < 0) return toast(`Add ${/^[AEIOU]/.test(AW()) ? 'an' : 'a'} ${AW().toLowerCase()} first.`); saveFile(`${slug()}-${fileOfAct(S.acts[i]).replace(/\.html?$/i, '')}-prompt.md`, assemble(i), 'text/markdown'); },
+  dlAll: () => { const bad = S.acts.find(keyClash); if (bad) return toast(clashMsg(bad)); if (!S.acts.length) return toast(`Add ${/^[AEIOU]/.test(AW()) ? 'an' : 'a'} ${AW().toLowerCase()} first.`); const all = S.acts.map((a, i) => `<\!-- ===== ${AW()} ${a.n}: ${a.title} (${fileOfAct(a)}) ===== -->\n\n${assemble(i)}`).join('\n\n\n'); saveFile(`${slug()}-all-${aprefix()}-prompts.md`, all, 'text/markdown'); toast(`Downloaded ${S.acts.length} prompts`); },
   openPreview: () => { $('#preview').classList.add('open'); $('#scrim').classList.add('open'); $('.pv-open').setAttribute('aria-expanded', 'true'); $('#preview .pv-close').focus(); },
   closePreview: () => { closePreview(); $('.pv-open').focus(); },
   pickPage: () => $('#pageInput').click(),
@@ -1747,7 +1805,14 @@ const ACT = {
     const v = await openDialog({title:'Paste the activity page HTML', html:`<div class="field"><label class="lbl" for="pastePage">HTML from the AI</label><textarea id="pastePage" rows="10" style="font-family:var(--mono);font-size:.8rem"></textarea></div>`, actions:[{label:'Cancel', value:'no'}, {label:'Check it', value:'yes', primary:true}]});
     if (v !== 'yes') return; const t = $('#pastePage').value; if (!trimv(t)) return toast('Nothing was pasted.'); doCheck(t, 'pasted page');
   },
-  previewPage: () => { if (!UI.checkHtml) return; const u = URL.createObjectURL(new Blob([UI.checkHtml], {type:'text/html'})); window.open(u, '_blank', 'noopener'); setTimeout(() => URL.revokeObjectURL(u), 60000); },
+  /* The returned page runs in a sandboxed frame with its own opaque origin, so it cannot read or change the studio's saved project.
+     Its Save will report blocked storage there; download it to test Save and Start for real. */
+  previewPage: () => {
+    if (!UI.checkHtml) return;
+    const shell = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Preview: ${esc(UI.checkName)}</title><style>html,body{margin:0;height:100%;font:14px Arial,sans-serif}p{margin:0;padding:8px 12px;background:#fff3cd;color:#3d2e00;border-bottom:1px solid #c9a227}iframe{border:0;width:100%;height:calc(100% - 40px)}</style></head><body><p>Preview only. Saving is turned off here, so Save will say storage is blocked. To test Save, Start, and reload, use "Download the page" and open the file.</p><iframe sandbox="allow-scripts allow-modals allow-forms allow-popups" srcdoc="${esc(UI.checkHtml)}" title="${esc(UI.checkName)}"></iframe></body></html>`;
+    const u = URL.createObjectURL(new Blob([shell], {type:'text/html'})); window.open(u, '_blank', 'noopener'); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  },
+  downloadPage: () => { if (!UI.checkHtml) return; const i = actIndex(S.check.act); saveFile(i >= 0 ? fileOfAct(S.acts[i]) : (/\.html?$/i.test(UI.checkName) ? UI.checkName : 'activity.html'), UI.checkHtml, 'text/html'); },
   fixPrompt: async () => { const ok = await copyText(fixPromptText()); toast(ok ? 'Revision prompt copied. Attach the page file when you paste it.' : 'Copy was blocked.'); }
 };
 function doCheck(html, name){
@@ -1801,21 +1866,16 @@ const dz = $('#dropzone');
 dz.addEventListener('drop', async e => { const f = e.dataTransfer?.files?.[0]; if (f) importLaunchHtml(await f.text(), f.name); });
 $('#launchInput').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) importLaunchHtml(await f.text(), f.name); });
 $('#pageInput').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) doCheck(await f.text(), f.name); });
-$('#projInput').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const d = JSON.parse(await f.text()); if (!d || d.tool !== 'activity-page-studio') throw new Error('bad'); S = deepMerge(defaultState(), d); UI.sel = S.acts[0]?.id; renderAll(); changed(); toast('Project opened'); }
-  catch(err){ toast('That file is not an Activity Page Studio project. Use the import options for Lesson Page Studio or Course Prompt Studio files.'); }
-});
-$('#cpsInput').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const d = JSON.parse(await f.text()); fromCps(d); renderAll(); changed(); toast('Imported the course, outcomes, and lessons from Course Prompt Studio'); }
-  catch(err){ toast('That file is not a Course Prompt Studio project.'); }
-});
-$('#lpsInput').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const d = JSON.parse(await f.text()); fromLps(d); renderAll(); changed(); toast(`Imported ${S.acts.length} ${awPlural().toLowerCase()} from Lesson Page Studio`); }
-  catch(err){ toast('That file is not a Lesson Page Studio project.'); }
-});
+async function openProjectFile(input, convert, what, done){
+  const f = input.files[0]; input.value = ''; if (!f) return;
+  let C;
+  try { C = convert(JSON.parse(await f.text())); } catch(err){ return toast(`That file is not ${what}.`); }
+  if (!(await confirmReplace(`Opening ${f.name}`))) return;
+  S = C; UI.sel = S.acts[0]?.id || null; UI.checkResults = null; UI.checkHtml = ''; renderAll(); changed(); toast(done());
+}
+$('#projInput').addEventListener('change', e => openProjectFile(e.target, d => { if (!d || d.tool !== 'activity-page-studio') throw new Error('bad'); return normalize(d); }, 'an Activity Page Studio project. Use the import options for Lesson Page Studio or Course Prompt Studio files', () => 'Project opened'));
+$('#cpsInput').addEventListener('change', e => openProjectFile(e.target, fromCps, 'a Course Prompt Studio project', () => `Imported the course, outcomes, and ${S.acts.length} ${awPlural().toLowerCase()} from Course Prompt Studio`));
+$('#lpsInput').addEventListener('change', e => openProjectFile(e.target, fromLps, 'a Lesson Page Studio project', () => `Imported ${S.acts.length} ${awPlural().toLowerCase()} from Lesson Page Studio`));
 
 /* ════════════════════ Init ════════════════════ */
 $('#disciplines').innerHTML = DISCIPLINES.map(d => `<option value="${esc(d)}">`).join('');
