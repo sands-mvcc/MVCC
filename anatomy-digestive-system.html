@@ -316,8 +316,8 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
 .rchips button[aria-pressed="true"]{background:var(--navy);color:var(--on-navy);border-color:var(--navy)}
 .rchips .dotc::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:7px}
 :root{--navy:var(--primary);--navy-ink:var(--primary);--on-navy:var(--primary-ink);--green:var(--accent);--green-ink:var(--accent-ink)}
-.v3wrap.rdy .v3load{display:none}.v3wrap>canvas#sw,.v3wrap>canvas#lp{cursor:default}
-#sw~.v3load,#lp~.v3load{display:none}
+.v3wrap.rdy .v3load{display:none}.v3wrap>canvas#lp{cursor:default}
+#lp~.v3load{display:none}
 .hero-grid{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}
 .meal{margin:12px 4px 4px}.mealtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.mealtop b{font-family:var(--display);font-size:1.08rem}
 .meal .seg button{padding:6px 11px;min-height:36px}
@@ -339,6 +339,16 @@ input[type=range]{accent-color:var(--primary);width:100%;height:30px}
 @media (min-width:901px){#layers .grid2>.panel,#surface .grid2>.panel{position:sticky;top:80px}}
 .mlticks span:last-child{transform:translateX(-60%)}
 @media (max-width:600px){.v3bar [data-cam]{display:none}.v3bar button{padding:4px 10px}}
+.esg{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;align-items:start}
+.esctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.esctl .btn{min-height:40px;padding:0 13px}.esctl select{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;padding:0 8px}
+.esctl .tl{flex:1 1 180px;display:flex;align-items:center;gap:10px;font-size:.88rem;min-width:0}.esctl output{white-space:nowrap;font-weight:700}
+.essl label{display:block;font-size:.95rem;margin-top:6px}.essl label b{float:right}
+.esmon{width:100%;border-collapse:collapse;font-size:.92rem;margin:8px 0}.esmon th{text-align:left;color:var(--muted);font-weight:400;font-size:.82rem}.esmon th,.esmon td{padding:5px 0;border-bottom:1px solid var(--line)}.esmon td+td,.esmon th+th{text-align:right}.esmon td:nth-child(2){font-weight:700}
+.espr{display:block;width:100%;height:112px}
+.esinfo{background:var(--surface-2);border-radius:12px;padding:12px 14px;margin:12px 0;font-size:.95rem;min-height:6.4em}.esinfo b{display:block;font-family:var(--display);font-size:1.05rem;margin-bottom:2px}
+@media (max-width:900px){.esg{grid-template-columns:minmax(0,1fr)}}
+
+.esmon th+th,.esmon td+td{padding-left:12px}
 
 #printReport{display:none}
 @media print{
@@ -1457,14 +1467,17 @@ const M4={mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;
  persp(f,as,n,fa){const t=1/Math.tan(f/2);return new Float32Array([t/as,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]);}};
 const GLX=(function(){const c=document.createElement('canvas');const gl=c.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true});if(!gl)return null;
  const vs=`#version 300 es
- in vec3 aP;in vec3 aN;uniform mat4 uM;uniform vec3 uO;uniform vec4 uBu,uSc,uWv;uniform float uBr;out vec3 p;out vec3 n;out vec3 w;
+ in vec3 aP;in vec3 aN;uniform mat4 uM;uniform vec3 uO;uniform vec4 uBu,uSc,uWv,uEs,uEt;uniform float uBr;out vec3 p;out vec3 n;out vec3 w;
  void main(){vec3 q=aP;p=aP;n=aN;
   if(uSc.w>0.)q=uSc.xyz+(q-uSc.xyz)*uSc.w;
   if(uBr>0.){float d=distance(aP,uBu.xyz);q+=aN*uBu.w*exp(-d*d/(uBr*uBr));}
   if(uWv.x>0.){float s;if(uWv.x<1.5){float a=aP.x-uWv.y;s=1.-uWv.z*exp(-a*a/7.)+uWv.w*exp(-(a-6.)*(a-6.)/9.);}else{float c=cos(aP.x*.62);s=1.-uWv.z*(uWv.y>0.?pow(max(c,0.),3.)*uWv.y:pow(max(-c,0.),3.)*-uWv.y);}q.yz*=s;}
+  if(uEs.w>0.){float y=aP.y,cx=-1.5+.28*sin(.42*y)+1.3*(1.-smoothstep(-1.,1.6,y)),dx=q.x-cx,r=length(vec2(dx,q.z)),m=(1.-smoothstep(1.02,1.45,abs(aP.x-cx)))*smoothstep(-1.1,-.2,y);
+   float K=uEs.y*exp(-pow((y-uEs.x)/1.,2.))-uEs.z*exp(-pow((y-uEs.x-1.75)/.8,2.))-uEt.x*exp(-pow((y-14.2)/.55,2.))-uEt.y*exp(-pow((y-.5)/.6,2.));
+   float R=sqrt(max(r*r+K*m,r*r*.12)),s=r>.001?R/r:1.;q.x=cx+dx*s;q.z*=s;}
   w=q+uO;gl_Position=uM*vec4(q+uO,1.);}`;
  const fs=`#version 300 es
- precision highp float;in vec3 p;in vec3 n;in vec3 w;out vec4 o;uniform float uGl,uFold;
+ precision highp float;in vec3 p;in vec3 n;in vec3 w;out vec4 o;uniform float uGl,uFold;uniform vec4 uEs,uEg;
  float h3(vec3 q){q=fract(q*.3183+vec3(.1,.2,.3));q*=17.;return fract(q.x*q.y*q.z*(q.x+q.y+q.z));}
  float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
  float fb(vec3 x){return ns(x)*.55+ns(x*2.1)*.3+ns(x*4.3)*.15;}
@@ -1491,13 +1504,14 @@ const GLX=(function(){const c=document.createElement('canvas');const gl=c.getCon
     if(abs(r-uSel)<.1)c=vec3(.05,.7,.46);
     if(region(p.x+ex.x,p.y+ex.y,p.z+ex.z)!=r||region(p.x+ey.x,p.y+ey.y,p.z+ey.z)!=r)c*=.6;}
   }else if(uMode==7){
-   float a=fb(p*uSel),b1=fb((p+vec3(.12,0,0))*uSel)-a,b2=fb((p+vec3(0,.12,0))*uSel)-a,b3=fb((p+vec3(0,0,.12))*uSel)-a;N=normalize(N-vec3(b1,b2,b3)*uHov);c*=.8+.4*a;
+   float a=fb(p*uSel),b1=fb((p+vec3(.12,0,0))*uSel)-a,b2=fb((p+vec3(0,.12,0))*uSel)-a,b3=fb((p+vec3(0,0,.12))*uSel)-a;N=normalize(N-vec3(b1,b2,b3)*uHov);c*=.8+.4*a;if(uFold>1.5)c*=.78+.44*ns(p*vec3(7.,.9,7.));
    if(uBad>0.){float v=abs(fb(p*.55+7.)-.5);c=mix(c,vec3(.62,.12,.14),uBad*smoothstep(.035,.0,v));}
   }else if(uMode==8){float t=atan(p.z,p.y);c*=.8+.24*sin(t*95.+2.*ns(p*1.2))+.12*ns(p*3.);}
   else if(uMode==9){c*=.8+.24*sin(p.x*15.+2.*ns(p*1.2))+.12*ns(p*3.);}
   else if(uMode==10){float H=3.2*uFold*pow(max(0.,cos(p.x*.62832)),1.6);if(p.y<-2.)c=vec3(.8,.4,.38)*(.85+.2*sin(p.y*16.));else if(p.y<H-.85)c=vec3(.97,.86,.72)*(.85+.25*ns(p*2.));else c*=.85+.3*ns(p*2.);}
   else if(uMode==11){float t=atan(p.z,p.x)*3.2;vec2 g=vec2(t*1.6,p.y*1.6);g.x+=mod(floor(g.y),2.)*.5;vec2 f=abs(fract(g)-.5);float ed=smoothstep(.42,.5,max(f.x,f.y));c*=1.-.3*ed;c=mix(c,vec3(.45,.24,.55),smoothstep(.2,.14,length(f*vec2(1.,1.2)))*.55);}
   else if(uMode==2){float s=.5+.5*sin(p.y*(p.y>84.||abs(p.x)>18.?5.:1.4)+p.x*3.4+sin(p.z*.8)*2.);c*=.82+.26*s;}
+  if(uEs.w>0.){float y=p.y,cx=-1.5+.28*sin(.42*y)+1.3*(1.-smoothstep(-1.,1.6,y)),m=1.-smoothstep(1.05,1.4,abs(p.x-cx));c=mix(c,vec3(1.,.72,.16),uEg.x*m*exp(-pow((y-uEs.x)/.95,2.)));c=mix(c,vec3(.25,.75,.95),uEg.z*m*exp(-pow((y-uEg.y)/uEg.w,4.)));}
   if(uBox.y>uBox.x){bool in_=p.x>uBox.x&&p.x<uBox.y&&p.y>uBox.z&&p.y<uBox.w;if(!in_){float g=dot(c,vec3(.33));c=mix(vec3(g),uR,.62);}}
   vec3 E=normalize(vec3(uEye.x,0.,uEye.z)),S=vec3(E.z,0.,-E.x),K=normalize(E*.8+S*.38+vec3(0.,.55,0.));float k=max(dot(N,K),0.),fl=max(dot(N,normalize(E*.4-S*.85)),0.);
   float ndv=max(dot(N,V),0.),sp=pow(max(dot(N,normalize(V+K)),0.),28.)*(uGl>0.?uGl:uMode==0?.28:.1);
@@ -1506,7 +1520,7 @@ const GLX=(function(){const c=document.createElement('canvas');const gl=c.getCon
   o=vec4(q*a,a);}`;
  const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x;};
  const P=gl.createProgram();gl.attachShader(P,sh(gl.VERTEX_SHADER,vs));gl.attachShader(P,sh(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(P,0,'aP');gl.bindAttribLocation(P,1,'aN');gl.linkProgram(P);gl.useProgram(P);
- const U={};['uM','uO','uC','uEye','uA','uFr','uSel','uHov','uBad','uK1','uK2','uBox','uMode','uSeen','uT','uR','uBu','uSc','uWv','uBr','uGl','uFold'].forEach(k=>U[k]=gl.getUniformLocation(P,k));
+ const U={};['uM','uO','uC','uEye','uA','uFr','uSel','uHov','uBad','uK1','uK2','uBox','uMode','uSeen','uT','uR','uBu','uSc','uWv','uBr','uGl','uFold','uEs','uEt','uEg'].forEach(k=>U[k]=gl.getUniformLocation(P,k));
  const up=m=>{const v=gl.createVertexArray();gl.bindVertexArray(v);[[0,m.P],[1,m.N]].forEach(([i,d])=>{gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,0,0);});gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.I,gl.STATIC_DRAW);gl.bindVertexArray(null);return{v,n:m.I.length};};
  const quad=(()=>{const v=gl.createVertexArray();gl.bindVertexArray(v);const b=[gl.createBuffer(),gl.createBuffer()];b.forEach((x,i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,x);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,0,0);});gl.bindVertexArray(null);return{v,b};})();
  return{c,gl,U,up,quad};
@@ -1536,14 +1550,14 @@ class View{
   if(this.spin&&motionOn){this.yaw+=this.spin*dt;b=true;}if(this.anim&&this.anim(dt))b=true;if(b){this.dirty=false;this.render();}}
  render(){const cw=this.cv.clientWidth,ch=this.cv.clientHeight;if(!cw||!modelReady)return;const dp=Math.min(2,window.devicePixelRatio||1),FW=Math.round(cw*dp),FH=Math.round(ch*dp),W=this.W=Math.round(FW*QUAL),H=this.H=Math.round(FH*QUAL),{c,gl,U}=GLX;this.w=cw;this.h=ch;
   if(this.cv.width!==FW||this.cv.height!==FH){this.cv.width=FW;this.cv.height=FH;}if(c.width<W||c.height<H){c.width=Math.max(c.width,W);c.height=Math.max(c.height,H);}
-  gl.viewport(0,0,W,H);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  gl.viewport(0,0,W,H);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,W+2,H+2);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.uniformMatrix4fv(U.uM,false,this.mat());gl.uniform3fv(U.uEye,this.eye);
   const L=this.items(this)||[];const op=L.filter(i=>(i.a===undefined||i.a>=1)&&!i.fr),tr=L.filter(i=>!((i.a===undefined||i.a>=1)&&!i.fr));gl.depthMask(true);op.forEach(i=>this.put(i));gl.depthMask(false);tr.forEach(i=>this.put(i));gl.depthMask(true);
   const x=this.x;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,FW,FH);x.drawImage(c,0,c.height-H,W,H,0,0,FW,FH);x.setTransform(dp,0,0,dp,0,0);if(this.over)this.over(x,this);}
  put(i){const{gl,U,quad}=GLX;gl.uniform3fv(U.uO,i.o||[0,0,0]);gl.uniform3fv(U.uC,i.c||[1,1,1]);gl.uniform1f(U.uA,i.a===undefined?1:i.a);gl.uniform1f(U.uFr,i.fr||0);gl.uniform4fv(U.uK1,i.k1||[0,0,0,-1]);gl.uniform4fv(U.uK2,i.k2||[0,0,0,-1]);gl.uniform4fv(U.uBox,i.box||[0,0,0,0]);gl.uniform3fv(U.uR,i.gray||[.7,.72,.76]);
   gl.uniform1i(U.uMode,i.mode||0);gl.uniform1f(U.uSel,i.sel===undefined?-1:i.sel);gl.uniform1f(U.uHov,i.hov||-1);gl.uniform1f(U.uBad,i.bad||-1);gl.uniform1i(U.uSeen,i.seen||0);
   if(i.quad){const q=i.quad;gl.disable(gl.CULL_FACE);gl.bindVertexArray(quad.v);const uv=[[0,0],[1,0],[0,1],[1,1]];gl.bindBuffer(gl.ARRAY_BUFFER,quad.b[0]);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(uv.flatMap(([s,t])=>[0,1,2].map(j=>q.o[j]+q.u[j]*s+q.v[j]*t))),gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,quad.b[1]);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(uv.flatMap(([s,t])=>[s,t,0])),gl.DYNAMIC_DRAW);if(i.tex)gl.bindTexture(gl.TEXTURE_2D,i.tex);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return;}
-  gl.uniform4fv(U.uBu,i.bu||[0,0,0,0]);gl.uniform1f(U.uBr,i.br||0);gl.uniform4fv(U.uSc,i.sc||[0,0,0,0]);gl.uniform4fv(U.uWv,i.wv||[0,0,0,0]);gl.uniform1f(U.uGl,i.gl||0);gl.uniform1f(U.uFold,i.fold||0);if(i.mode===7){gl.uniform1f(U.uSel,i.ts||1.2);gl.uniform1f(U.uHov,i.bp===undefined?1.2:i.bp);gl.uniform1f(U.uBad,i.vn||0);}
+  gl.uniform4fv(U.uBu,i.bu||[0,0,0,0]);gl.uniform1f(U.uBr,i.br||0);gl.uniform4fv(U.uSc,i.sc||[0,0,0,0]);gl.uniform4fv(U.uWv,i.wv||[0,0,0,0]);gl.uniform4fv(U.uEs,i.es||[0,0,0,0]);gl.uniform4fv(U.uEt,i.et||[0,0,0,0]);gl.uniform4fv(U.uEg,i.eg||[0,0,0,1]);gl.uniform1f(U.uGl,i.gl||0);gl.uniform1f(U.uFold,i.fold||0);if(i.mode===7){gl.uniform1f(U.uSel,i.ts||1.2);gl.uniform1f(U.uHov,i.bp===undefined?1.2:i.bp);gl.uniform1f(U.uBad,i.vn||0);}
   const m=MESH[i.m];if(!m)return;if((i.a<1||i.fr)&&!i.two){gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);}else gl.disable(gl.CULL_FACE);gl.bindVertexArray(m.v);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0);}
 }
 /* ray against a set of solids */
@@ -1737,35 +1751,75 @@ function path3(){const P=$('#pool').closest('.panel');const g=node('<div class="
  const v=new View($('#pt3'),{t:[0,121,0],dist:235,yaw:.15,zmin:40,items:()=>[...ODEF.map(p=>it(p,ORG[p.o].t==='tract'?{a:.34,fr:.35}:{a:.05,fr:.12})),ghost()],anim(dt){const G=goal();if(Math.abs(G-s)>.05){s+=(G-s)*(motionOn?1-Math.exp(-dt*3.2):1);return true;}return false;},
   over(x){if(s<.5){tag(x,'Your route will appear here',v.w/2,20,{z:13});return;}const n=Math.max(2,Math.ceil(s/.7));[['#fff',7],[css('--accent'),4]].forEach(([c,w])=>{x.strokeStyle=c;x.lineWidth=w;x.lineJoin=x.lineCap='round';x.beginPath();for(let i=0;i<=n;i++){const q=v.proj(routeAt(s*i/n));i?x.lineTo(...q):x.moveTo(...q);}x.stroke();});const q=v.proj(routeAt(s));x.fillStyle=css('--navy');x.strokeStyle='#fff';x.lineWidth=2.5;x.beginPath();x.arc(...q,7,0,7);x.fill();x.stroke();const k=state.seq.placed[state.seq.placed.length-1];if(k)tag(x,seqName(k),cl(q[0]+14,8,v.w-150),cl(q[1],16,v.h-60),{al:'l',z:14});}});wireBar(v);
  const r0=renderSeq;renderSeq=()=>{r0();v.dirty=true;const n=state.seq.placed.length;v.to(n>3?{t:[0,97,0],dist:92,yaw:.12}:{t:[0,121,0],dist:235,yaw:.15});};
- g.before(node(`<div class="panel simp"><h3>Swallowing simulator</h3><p class="muted small">Side view of the head and neck. Play a swallow, or drag the slider to study each step. Then see what happens if the epiglottis does not close.</p><div class="simgrid"><div class="v3wrap" style="--h:400px"><canvas id="sw" role="img" aria-label="Side view of swallowing: tongue, soft palate, epiglottis, larynx and esophagus"></canvas></div><div><div class="btnrow"><button type="button" class="btn btn-primary" id="swP">Swallow</button><button type="button" class="tog" id="swE" aria-pressed="true"><span class="sw" aria-hidden="true"></span>Epiglottis closes</button></div><input type="range" id="swR" min="0" max="1" step="0.005" value="0" aria-label="Progress of the swallow"><div class="info" aria-live="polite"><h3 id="swT"></h3><p id="swD" style="margin:0"></p></div></div></div></div>`));
- swallow();}
-function swallow(){let p=0,play=false,ep=true,last='';const lerp=(a,b,t)=>a+(b-a)*t;
- const PH=[[.0,'At rest','Breathing is possible. The epiglottis stands up and the airway is open. The upper esophagus is closed.'],[.06,'1. Oral phase (voluntary)','The tongue presses the bolus up against the hard palate and pushes it back.'],[.34,'2. Pharyngeal phase (involuntary)','The soft palate lifts to seal the nasal cavity. The larynx rises, the epiglottis tips over its opening, and breathing pauses for about a second.'],[.66,'3. Esophageal phase (involuntary)','The upper esophageal sphincter closes behind the bolus and peristalsis carries it down. The airway reopens.']];
- const fail=['Aspiration','The airway stays open, so food can enter the trachea. The body responds by coughing. This is why clinicians check swallowing after a stroke before giving food or drink.'];
- const E=fig2($('#sw'),(x,W,H)=>{const k=Math.min(W/440,H/420);x.save();x.translate((W-440*k)/2,(H-420*k)/2);x.scale(k,k);const T=sst(.08,.3,p)*(1-sst(.6,.8,p)),V=sst(.3,.42,p)*(1-sst(.66,.8,p)),EP=ep?V:0,up=V*(ep?16:3),ph=(a,f,s,w)=>{x.beginPath();new Path2D(a);const q=new Path2D(a);if(f){x.fillStyle=f;x.fill(q);}if(s){x.strokeStyle=s;x.lineWidth=w||2;x.lineJoin='round';x.lineCap='round';x.stroke(q);}};
-  ph('M128,8 C70,20 62,70 66,96 C58,112 40,126 40,134 C40,141 54,142 58,146 C54,154 50,160 56,166 C50,172 50,180 58,184 C56,200 58,226 84,236 C120,246 158,246 170,262 C176,300 168,350 160,420 L392,420 C384,360 392,300 402,240 C424,180 420,90 380,44 C330,-4 200,-6 128,8Z','#f1cdb9','#c9957d',3);
-  ph('M94,80 C130,60 210,64 262,92 C290,110 300,130 300,152 L300,300 L262,300 C262,270 250,240 236,220 C236,190 240,170 226,150 C180,138 120,138 92,140 C84,120 84,96 94,80Z','#f7e4e0','#c98a86',2);
-  [0,1,2].forEach(i=>ph(`M118,${92+i*15} C150,${82+i*15} 190,${86+i*13} 214,${98+i*11}`,null,'#dfa6a2',7));
-  ph('M300,60 C312,140 306,220 310,420 L348,420 C346,300 356,160 340,60Z','#efe6d2','#cbbd9a',2);for(let i=0;i<7;i++)ph(`M314,${120+i*42} H346`,null,'#cbbd9a',2);
-  ph('M86,150 C130,146 190,146 222,152 C236,156 240,168 232,184 L232,222 C190,240 120,236 90,214 C80,196 80,164 86,150Z','#7d2f38');
-  ph('M80,146 C120,138 190,138 226,150 L224,158 C190,150 120,150 82,156Z','#f0e6d4','#bba888',1.5);
-  const ux=lerp(250,296,V),uy=lerp(194,142,V);ph(`M222,146 C${lerp(240,256,V)},${lerp(152,136,V)} ${lerp(254,280,V)},${lerp(168,134,V)} ${ux},${uy} C${lerp(244,284,V)},${lerp(196,152,V)} ${lerp(236,250,V)},${lerp(176,154,V)} 220,158Z`,'#e58d92','#a94f57',2);
-  ph('M74,156 L88,154 L88,170 L76,172Z M76,190 L88,190 L88,206 L78,206Z','#fff','#b9b2a0',1.5);
-  const tb=T*20;ph(`M92,206 C100,${190-tb} 150,${182-tb*1.1} 186,${184-tb*.7} C216,${186-tb*.2} 238,${204+V*4} 240,${236} C238,258 214,262 190,254 C150,246 104,240 92,206Z`,'#d6656f','#9b3b46',2);
-  // airway and esophagus
-  const ly=-up;ph(`M240,${300+ly} C236,340 226,370 222,424 L262,424 C266,370 268,340 268,${302+ly}Z`,'#dcecf2','#87a8b6',2.5);for(let i=0;i<5;i++)ph(`M${233-i*2.4},${330+i*20} q-8,6 -1,13`,null,'#87a8b6',5);
-  ph(`M238,${300+ly} C228,${290+ly} 226,${276+ly} 232,${268+ly} L244,${276+ly} C246,${288+ly} 246,${296+ly} 246,${302+ly}Z`,'#bcd3dc','#87a8b6',2);
-  const bz=cl((p-.52)/.46,0,1),open=ep?1:0;const half=y=>{const by=300+bz*150;return 5+(ep&&p>.5?13*Math.exp(-Math.pow((y-by)/24,2)):0);};let L='',R='';for(let y=296;y<=424;y+=8){const h=half(y),c=290-(y-296)*.03;L+=(L?' L':'M')+(c-h)+','+y;R=' L'+(c+h)+','+y+R;}ph(L+R+'Z','#8f3a42','#c76b6f',4);
-  const ang=lerp(-1.25,.5,EP),hx=236,hy=270+ly,Lh=42;x.save();x.translate(hx,hy);x.rotate(ang);ph(`M0,-5 C14,-10 32,-8 ${Lh},0 C32,6 14,6 0,5Z`,'#f3cf7a','#a57a21',2);x.restore();
-  // bolus
-  if(p>0&&p<.995){const pts=ep?[[112,176],[150,168],[205,166],[262,196],[284,250],[290,300],[288,360],[286,440]]:[[112,176],[150,168],[205,166],[258,196],[270,246],[256,300],[246,350],[240,380]],K=[0,.16,.32,.42,.5,.56,.78,1];let i=1;while(i<7&&K[i]<p)i++;const f=cl((p-K[i-1])/(K[i]-K[i-1]),0,1),bx=lerp(pts[i-1][0],pts[i][0],f),by=lerp(pts[i-1][1],pts[i][1],f);x.fillStyle='#a86b32';x.strokeStyle='#6b4018';x.lineWidth=2;x.beginPath();x.ellipse(bx,by,p>.38?10:15,p>.38?15:10,0,0,7);x.fill();x.stroke();x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.arc(bx-4,by-5,3,0,7);x.fill();}
-  x.restore();const M=(a,b)=>[(W-440*k)/2+a*k,(H-420*k)/2+b*k],lb=(s,a,b,tx,ty,al)=>{const q=M(a,b),r=M(tx,ty);x.strokeStyle='#22314d';x.lineWidth=1.2;x.beginPath();x.moveTo(...r);x.lineTo(...q);x.stroke();tag(x,s,cl(r[0],al==='l'?4:90,al==='r'?W-4:W-90),r[1],{al,z:12.5});};
-  lb('Soft palate',ux-14,uy-8,384,96,'l');lb('Epiglottis',hx+Math.cos(ang)*26,hy+Math.sin(ang)*26,384,232,'l');lb('Esophagus',290,360,384,352,'l');lb('Trachea',240,372,64,386,'r');lb('Tongue',150,216,64,268,'r');
-  if(!ep&&p>.6)tag(x,'Food in the airway',W/2,20,{z:15,bg:css('--warn'),fg:css('--surface')});});
- const ui=()=>{let i=0;PH.forEach((q,j)=>{if(p>=q[0])i=j;});let a=PH[i];if(!ep&&p>.45)a=['',...fail];if(a[1]!==last){last=a[1];$('#swT').textContent=a[1];$('#swD').textContent=a[2];}$('#swR').value=p;};
- TICKS.push(dt=>{if(!play)return;p+=dt*.2;if(p>=1){p=1;play=false;}ui();E.draw();});
- $('#swP').onclick=()=>{if(!motionOn){const s=[.2,.5,.8,0];p=s[(s.findIndex(q=>Math.abs(q-p)<.02)+1)%4];ui();E.draw();return;}p=0;play=true;};$('#swR').oninput=e=>{play=false;p=+e.target.value;ui();E.draw();};
- $('#swE').onclick=()=>{ep=!ep;$('#swE').setAttribute('aria-pressed',ep);last='';ui();E.draw();};ui();}
+ esoSim(g);}
+/* ---- esophagus simulator ---- */
+const ecx=y=>-1.5+.28*Math.sin(.42*y)+1.3*(1-sst(-1,1.6,y));
+const eSto=tubeR([[1.75,.35,0,1.75],[2.75,-1.3,0,2.3],[2.65,-3.6,0,2.25],[1.35,-5.35,0,1.85],[-.5,-6.05,0,1.3],[-2.1,-5.8,0,.82],[-3.2,-5.35,0,.66],[-3.9,-5.1,0,.72]],4);
+const eCon=tubeR([[ecx(1.3),1.3,0,.85],[ecx(.5),.5,0,.86],[-.15,-.75,0,.9],[.9,-1.75,0,1],[2.1,-2.6,0,1.1]],4);
+const eGul=(x,y,z)=>{const g=Math.max((hyp(x-ecx(y),z)-.85)*.95,y-15.2,.5-y);return y>3?g:Math.min(g,eCon(x,y,z));};
+const eOut=(x,y,z)=>y>3?eGul(x,y,z):smin(eGul(x,y,z),eSto(x,y,z),.4);
+const eFold=(x,y,z)=>{if(y>1.2)return .06*Math.cos(6*Math.atan2(z,x-ecx(y)));const w=sst(1.2,-.8,y),u=Math.atan2(y+2,x+1.2);return w*.34*Math.pow(Math.abs(Math.sin(hyp(x+1.4,y+1.2)*2.5+.9*Math.sin(u*3.2)+z*2.1+.4*Math.sin(y*2.3))),1.3);};
+/* a wall layer between two depths, cut open at the front */
+const eLay=(a,b,f)=>(x,y,z)=>{const g=-eOut(x,y,z);return Math.max(a-g,g-b-(f?eFold(x,y,z):0),z,x-9);};
+const EUP=[-2.9,-.2,2.15,15.4,-1.1,.15],ELO=[-5,5.4,-7.7,3,-2.6,.15];
+const cutLo=(f,lo)=>(x,y,z)=>Math.max(f(x,y,z),lo?y-2.95:2.2-y);
+const EL=[['lon',.0,.2,[.8,.36,.35],8],['cir',.18,.36,[.93,.55,.5],7],['sub',.34,.46,[.98,.88,.68],7],['muc',.44,.58,[.86,.42,.42],7]];
+const EDEF=[{id:'eA',f:eOut,b:[-5,5.4,-8.6,15.6,-2.6,2.6],h:.17},{id:'bol',f:(x,y,z)=>ell(x,y,z,0,0,0,.62,1,.62),b:[-.7,.7,-1.1,1.1,-.7,.7],h:.1},...EL.flatMap(([k,a,b])=>[[1,ELO,.105],[0,EUP,.085]].map(([lo,bb,h])=>({id:'e_'+k+lo,f:cutLo(eLay(a,b,k==='muc'),lo),b:bb,h})))];
+const ESI={
+ ues:['Upper esophageal sphincter','A ring of skeletal muscle at the top of the esophagus. It stays closed at rest and opens for less than a second as you swallow.'],
+ eso:['Esophagus','A muscular tube about 25 cm long behind the trachea. It moves food by peristalsis. No digestion or absorption happens in its wall.'],
+ bol:['Bolus','The swallowed ball of food, shown in gold. Circular muscle contracts just behind it and pushes it toward the stomach.'],
+ les:['Lower esophageal sphincter','Circular muscle that stays contracted at rest to keep acid in the stomach. It relaxes soon after a swallow begins, before the bolus arrives.'],
+ car:['Cardia','The part of the stomach that surrounds the opening from the esophagus.'],
+ sto:['Stomach','Its upper part relaxes to receive the bolus, then mixes food with acid and pepsin.'],
+ lon:['Longitudinal muscle','The outer layer of the muscularis externa. It shortens the esophagus ahead of the bolus. The upper third is skeletal muscle and the lower third is smooth muscle.'],
+ cir:['Circular muscle','The inner layer of the muscularis externa. It makes the squeezing ring behind the bolus and thickens the lower sphincter region.'],
+ sub:['Submucosa','Connective tissue with blood vessels, nerves and glands that release mucus to lubricate the bolus.'],
+ muc:['Mucosa','The lining. In the esophagus it is stratified squamous epithelium, which resists abrasion. It changes abruptly to simple columnar epithelium at the stomach.'],
+ fol:['Gastric folds (rugae)','Folds of the stomach lining that flatten as the stomach fills.']};
+const EVW={anat:{t:[.55,3.7,0],dist:66,yaw:.12,L:['ues','eso','bol','les','car','sto'],n:'Gold marks the bolus through the wall. A ring of contraction follows it down toward the stomach.'},
+ junc:{t:[.2,-.2,0],dist:45,yaw:.0,L:['lon','bol','cir','sub','muc','les','car','fol'],n:'The front is cut away. The lower sphincter relaxes to let the bolus through. Reduce clearance to leave some gold behind above the junction.'}};
+const ESN={ues:'Upper sphincter',eso:'Esophagus',bol:'Bolus',les:'Lower sphincter',car:'Cardia',sto:'Stomach',lon:'Longitudinal muscle',cir:'Circular muscle',sub:'Submucosa',muc:'Mucosa',fol:'Gastric folds'};
+function esoSim(g){
+ g.before(node(`<div class="panel simp" id="esoPanel"><h3>Esophagus simulator</h3><p class="muted small">Watch a swallowed bolus travel to the stomach. Drag to turn the model, then change how well the esophagus works and compare it with normal.</p><div class="esg"><div>${stage('es3','Three-dimensional esophagus and stomach with a bolus moving down',520,'<button type="button" id="esLab" aria-pressed="true">Labels</button><button type="button" id="esTurn">Turn</button><button type="button" id="esFit">Fit</button>')}
+ <div class="esctl" role="group" aria-label="Playback"><button type="button" class="btn" id="esRe">Replay</button><button type="button" class="btn" id="esBk" aria-label="Step backward">−</button><button type="button" class="btn btn-primary" id="esPl">Pause</button><button type="button" class="btn" id="esFw" aria-label="Step forward">+</button><select id="esSp" aria-label="Playback speed">${[.1,.25,.5,1,2].map(v=>`<option value="${v}"${v===1?' selected':''}>${v}×</option>`).join('')}</select><div class="tl"><input type="range" id="esTi" min="0" max="1" step="0.001" value="0" aria-label="Time since the swallow began"><output id="esTo"></output></div></div><h4 class="simh">Squeeze pressure at three levels</h4><canvas class="espr" id="esPr" role="img" aria-label="Squeeze pressure over time at three levels of the esophagus"></canvas><p class="small muted" style="margin:4px 0 0">The peaks march downward as the wave passes. Less clearance means a weaker squeeze.</p></div>
+ <div><div class="seg" role="group" aria-label="View"><button type="button" data-ev="anat" aria-pressed="true">Anatomy</button><button type="button" data-ev="junc" aria-pressed="false">Junction</button></div><p class="small" id="esN" style="margin:10px 0"></p>
+ <div class="essl"><label>Slower transit <b id="esSv">0%</b><input type="range" id="esSl" min="0" max="80" value="0"></label><label>Less clearance <b id="esCv">0%</b><input type="range" id="esCl" min="0" max="90" value="0"></label></div>
+ <div class="rchips" id="esCh" style="margin-top:10px"></div><div class="esinfo" id="esI" aria-live="polite"></div>
+ <table class="esmon"><thead><tr><th scope="col">Simulated</th><th scope="col">Now</th><th scope="col">Normal</th></tr></thead><tbody><tr><td>Transit speed</td><td id="esM1"></td><td>100%</td></tr><tr><td>Cleared from the esophagus</td><td id="esM2"></td><td>100%</td></tr><tr><td>Time to reach the stomach</td><td id="esM3"></td><td>7 s</td></tr><tr><td>Upper sphincter</td><td id="esM4"></td><td></td></tr><tr><td>Lower sphincter</td><td id="esM5"></td><td></td></tr></tbody></table>
+ <button type="button" class="btn" id="esRs" style="margin-top:12px">Reset simulator</button></div></div></div>`));
+ let vw='anat',slow=0,less=0,t=0,play=true,rate=1,lab=true,sel=null;
+ const Y0=15.6,Y1=.2,TR=()=>7/(1-slow),D=()=>TR()+4.6,yb=q=>{const f=q/TR();return f<1?Y0+(Y1-Y0)*f:Y1-(q-TR())*1.9;};
+ const ues=q=>Math.max(0,1-Math.pow((q-.45*TR()/7)/(.75*TR()/7),4)),les=q=>sst(.12*TR(),.24*TR(),q)*(1-sst(TR()+.9,TR()+2,q)),cl_=()=>1-less;
+ const sq=()=>.3*(.25+.75*cl_());
+ const bolP=q=>{const y=yb(q);if(y>-.6)return[ecx(y),y,0];const f=cl((-.6-y)/7.5,0,1);return[-.35+3.5*sst(0,.7,f),-.6-4.4*f,0];};
+ const st=()=>{const y=yb(t),inE=y>-.5?1:0,res=less>0&&y<1.8?sst(1.8,.4,y):0;return{y,res,es:[y>-3?y:-9,inE*.62,t<TR()+.7?sq():0,1],et:[.3*(1-ues(t)),.17*(1-les(t))]};};
+ const HB={ues:[14.2,.75],les:[.5,.75],car:[-.75,.55]};
+ const v=new View($('#es3'),{...EVW.anat,pitch:.04,zmin:14,zmax:120,items(){const s=st(),h=HB[sel]||[0,1],o={es:s.es,et:[...s.et,0,0],eg:[vw==='anat'?(s.y>-.9?.95:0):0,h[0],HB[sel]?.75:0,h[1]]},L=[];
+   if(vw==='anat'){const hl=sel==='eso'||sel==='sto';L.push({m:'eA',c:hl?[.72,.62,.72]:[.88,.55,.5],mode:7,ts:1.7,bp:.9,vn:.3,gl:.32,fold:2,...o});if(s.res)L[0].eg=[.0,h[0],o.eg[2],h[1]];if(s.res>.05)L[0]={...L[0],es:[.9+.6,.1+.3*less,0,1],eg:[.85*s.res*Math.min(1,less*1.6),h[0],o.eg[2],h[1]]};return L;}
+   EL.forEach(([k,a,b,c,m])=>[0,1].forEach(q=>{const on=sel===k||(sel==='fol'&&k==='muc');const dim=sel&&ESI[sel]&&['lon','cir','sub','muc','fol'].includes(sel)&&!on;L.push({m:'e_'+k+q,k1:q?[0,-1,0,-2.58]:[0,1,0,2.58],c:on?c.map((x,i)=>x*.55+[.3,.6,1][i]*.5):dim?c.map(x=>x*.5+.38):c,mode:m,ts:2.2,bp:k==='muc'?.7:.4,vn:k==='muc'?.25:0,gl:k==='muc'?.4:.15,fold:k==='muc'?2:0,...o});}));
+   const G=[1,.74,.2],sc=Math.cbrt(Math.max(.08,s.y>.6?1:1-less*.9)),p=bolP(t),fade=1-sst(TR()+2.6,TR()+4.2,t);if(fade>.05)L.push({m:'bol',c:G,mode:7,ts:3,bp:1.4,gl:.5,o:p,sc:[0,0,0,(s.y>-.5?.92:.85)*sc*Math.cbrt(fade)]});
+   if(s.res>.03){const r=Math.cbrt(less)*.72*s.res;L.push({m:'bol',c:G,mode:7,ts:3,bp:1.4,gl:.5,o:[ecx(1.7),1.7,0],sc:[0,0,0,r]});}return L;},
+  anim(dt){if(!play||!motionOn)return false;t+=dt*rate;if(t>D())t=0;ui();return true;},
+  over(x){if(!lab)return;const s=st(),B=s.y>-.6?bolP(t):s.res>.3?[ecx(1.7),1.7,0]:bolP(t),P={ues:[ecx(14.2)+.1,14.2,.7],eso:[ecx(8.6)+.2,8.6,.8],bol:[B[0],B[1],.75],les:[ecx(.6)-.55,.6,.5],car:[-.1,-.9,.8],sto:[2.9,-3.2,2.2],lon:[ecx(5.6)-.78,5.6,0],cir:[ecx(4.2)+.6,4.2,0],sub:[ecx(3)+.46,3,0],muc:[ecx(2.4)-.3,4.6,-.2],fol:[3.3,-3.4,-1.2]};
+   if(vw==='junc'){P.les=[ecx(.5)-.55,.5,0];P.car=[-.1,-1,-.3];P.bol=[B[0],B[1],.5];}const S={ues:'L',bol:'L',les:'L',car:vw==='anat'?'R':'L',eso:'R',sto:'R',lon:'L',muc:'L',cir:'R',sub:'R',fol:'R'};
+   sideLabels(x,v,EVW[vw].L.map(k=>({n:ESN[k],p:P[k],side:S[k],on:sel===k,c:k==='bol'?'#e0a31a':undefined})),{z:13});},
+  pick(r){const h=hit(r,[(x,y,z)=>vw==='junc'?Math.max(eOut(x,y,z),z):eOut(x,y,z)],0,160);if(!h){pick(null);return;}const[x,y,z]=h.p,d=-eOut(x,y,z);if(Math.abs(y-yb(t))<1&&y>0){pick('bol');return;}if(vw==='anat'){pick(y>13.5?'ues':y>1.3?'eso':y>-.2&&x<.3?'les':y>-1.4&&x<.5?'car':'sto');return;}pick(d<.19?(Math.abs(y-.5)<.7&&x<0?'les':'lon'):d<.35?'cir':d<.45?'sub':y>-.2?'muc':y>-1.4&&x<.6?'car':'fol');}});wireBar(v);
+ const pc=q=>Math.round(q*100)+'%';let lastS='';
+ const chips=()=>{$('#esCh').innerHTML=EVW[vw].L.map(k=>`<button type="button" data-s="${k}" aria-pressed="${sel===k}">${ESN[k]}</button>`).join('');};
+ const note=()=>{let h;if(sel)h=`<b>${ESI[sel][0]}</b>${ESI[sel][1]}`;else if(slow>.35&&less>.35)h='<b>Slow transit and poor clearance</b>Food moves slowly and some stays behind. People often describe food “sticking” in the chest. The medical term for difficulty swallowing is dysphagia.';else if(less>.35)h='<b>Poor clearance</b>The squeezing wave is weak, so part of the bolus stays above the lower sphincter. Another wave is usually needed to clear it.';else if(slow>.35)h='<b>Slow transit</b>The wave moves down more slowly, so the bolus takes longer to reach the stomach.';else h='<b>Normal swallow</b>One wave carries the whole bolus to the stomach in several seconds. Select a structure to learn about it.';if(h!==lastS){lastS=h;$('#esI').innerHTML=h;}};
+ const press=()=>{const c=$('#esPr'),W=c.clientWidth,H=c.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!W)return;if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d);}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);x.font='700 12px "Atkinson Hyperlegible",system-ui,sans-serif';x.textBaseline='middle';[['Upper',12,'#0047AB'],['Middle',7.8,'#00A86B'],['Lower',3.4,'#c98a22']].forEach(([n,y,col],i)=>{const b=(i+1)*H/3-5,X=q=>54+(W-60)*q/D();x.fillStyle=css('--muted');x.textAlign='left';x.fillText(n,0,b-9);x.strokeStyle=css('--line');x.lineWidth=1;x.beginPath();x.moveTo(54,b);x.lineTo(W-6,b);x.stroke();x.strokeStyle=col;x.lineWidth=2.4;x.beginPath();for(let k=0;k<=160;k++){const q=D()*k/160,g=Math.exp(-Math.pow((y-(Y0+(Y1-Y0)*q/TR())-1.75)/1.15,2))*(H/3-10)*(.12+.88*cl_());k?x.lineTo(X(q),b-g):x.moveTo(X(q),b-g);}x.stroke();if(i===2){x.strokeStyle=css('--ink');x.lineWidth=1.5;x.beginPath();x.moveTo(X(t),2);x.lineTo(X(t),H-3);x.stroke();}});};
+ function ui(){$('#esPl').textContent=play&&motionOn?'Pause':'Play';$('#esTi').value=t/D();$('#esTo').textContent=t.toFixed(1)+' s';$('#esM1').textContent=pc(1-slow);$('#esM2').textContent=pc(1-less);$('#esM3').textContent=TR().toFixed(0)+' s';$('#esM4').textContent=ues(t)>.4?'Open':'Closed';$('#esM5').textContent=les(t)>.5?'Relaxed':'Closed';$('#esSv').textContent=pc(slow);$('#esCv').textContent=pc(less);press();v.dirty=true;}
+ const pick=k=>{sel=sel===k?null:k;chips();note();v.dirty=true;},cam=()=>{const c=EVW[vw];v.to({t:c.t,dist:c.dist,yaw:c.yaw,pitch:.04});};
+ const view=k=>{vw=k;sel=null;$$('[data-ev]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ev===k));$('#esN').textContent=EVW[k].n;chips();note();cam();v.dirty=true;};
+ $$('[data-ev]').forEach(b=>b.onclick=()=>view(b.dataset.ev));$('#esCh').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(b.dataset.s);});
+ const step=d=>{play=false;t=cl(t+d*(D()/24),0,D()-.01);ui();};
+ $('#esPl').onclick=()=>{if(!motionOn){step(1);return;}play=!play;ui();};$('#esFw').onclick=()=>step(1);$('#esBk').onclick=()=>step(-1);$('#esRe').onclick=()=>{t=0;play=true;ui();};$('#esSp').onchange=e=>rate=+e.target.value;$('#esTi').oninput=e=>{play=false;t=Math.min(+e.target.value*D(),D()-.01);ui();};
+ const rs=f=>{const q=t/D();f();t=q*D();note();ui();};$('#esSl').oninput=e=>rs(()=>slow=e.target.value/100);$('#esCl').oninput=e=>rs(()=>less=e.target.value/100);
+ $('#esLab').onclick=e=>{lab=!lab;e.target.setAttribute('aria-pressed',lab);v.dirty=true;};$('#esTurn').onclick=()=>v.to({yaw:(v.goal?v.goal.yaw:v.yaw)+Math.PI/2});$('#esFit').onclick=cam;
+ $('#esRs').onclick=()=>{slow=less=t=0;rate=1;play=true;$('#esSl').value=$('#esCl').value=0;$('#esSp').value='1';view('anat');ui();};
+ $('#motionBtn').addEventListener('click',()=>setTimeout(ui,0));$('#themeBtn').addEventListener('click',()=>setTimeout(press,0));if('ResizeObserver'in window)new ResizeObserver(press).observe($('#esPr'));
+ if(!motionOn){play=false;t=TR()*.5;}view('anat');ui();}
 
 /* ---- part 3: the wall ---- */
 function wall3(){const W=$('#wall'),pn=W.parentElement;pn.insertBefore(node('<div class="btnrow"><div class="seg" role="group" aria-label="Figure"><button type="button" id="wl3" aria-pressed="true">3D wall</button><button type="button" id="wl2" aria-pressed="false">Cross section</button></div></div>'),W);
@@ -1857,6 +1911,7 @@ async function buildAll(){const nap=()=>new Promise(r=>setTimeout(r,0)),bar=p=>$
  const A=ODEF;let n=0;await up('ball',()=>meshOf((x,y,z)=>hyp(x,y,z)-1,[-1,1,-1,1,-1,1],.22));await up('skin',()=>meshOf(skin,[-42,42,0,179.4,-13,19],1.05,true));for(const p of A){await up(p.id,()=>meshOf(p.f,p.b,p.h));bar(100*++n/A.length);}
  modelReady=true;$$('#dg3,#pt3').forEach(c=>c.parentElement.classList.add('rdy'));redrawAll();
  const fin=ids=>{ids.forEach(i=>{const c=$(i);if(c)c.parentElement.classList.add('rdy');});redrawAll();};
+ for(const p of EDEF)await up(p.id,()=>meshOf(p.f,p.b,p.h));fin(['#es3']);
  await up('duct',()=>meshOf(ductF(['rh','lh','ch','cy','cb'],.24),[-7.2,1.6,101.2,110.2,-.7,3.2],.17));await up('ductp',()=>meshOf(ductF(['pd','out'],.24),[-5.8,8.2,100.8,108,-4,1.2],.2));fin(['#du3']);
  for(const p of WDEF)await up(p.id,()=>meshOf(p.f,p.b,p.h));fin(['#wa3']);
  for(const[k,F,V]of[['s00',0,0],['s10',1,0],['s01',0,1],['s11',1,1]])await up(k,()=>meshOf(slab(F,V),[-10.4,10.4,-3.3,(F?3.4:.3)+(V?1.9:0),-6.4,6.4],V?.2:.3));
