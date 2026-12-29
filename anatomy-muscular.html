@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Muscular System: Muscles, Attachments, and Actions</title>
+<meta name="claude:search" content="Interactive human anatomy lesson on the muscular system. A 3D muscled body can be turned, layered, pulled apart and quizzed. Includes a muscle-to-sarcomere zoom, a tendon and attachment demonstration, a movement simulator for opposing muscle groups, action prediction scenarios, flip cards, a quiz and a printable progress report.">
 <style>
 :root{
   --bg:#F4F7FB; --surface:#FFFFFF; --surface-2:#EAF0F8; --ink:#14223A; --muted:#4A5A73; --line:#D3DCE8;
@@ -250,6 +251,31 @@ select{font:inherit;padding:7px 10px;border-radius:8px;border:1.5px solid var(--
   .meter{min-width:140px}
   input[type=text]{min-width:0;width:100%}
 }
+.btn[hidden]{display:none}
+/* 3D figures */
+.hero{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}
+.stg{position:relative;height:var(--h);border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 36%,#fbfcfe,#dbe4f0 78%);border:1px solid var(--line)}
+:root[data-theme="dark"] .stg{background:radial-gradient(circle at 50% 36%,#2c3e5c,#111c2f 80%)}
+.stg canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y pinch-zoom}.stg canvas:active{cursor:grabbing}.stg canvas:focus-visible{outline-offset:-4px}
+.stg .ld{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);pointer-events:none}.stg.rdy .ld{display:none}
+.stbar{position:absolute;right:8px;bottom:8px;left:8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;pointer-events:none}
+.stbar button,.seg button,.chips button{font:inherit;font-size:.86rem;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:5px 11px;min-height:36px;cursor:pointer;pointer-events:auto}
+.stbar button:hover,.seg button:hover,.chips button:hover{border-color:var(--navy)}
+.seg{display:inline-flex;flex-wrap:wrap}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:8px 0 0 8px;margin-left:0}.seg button:last-child{border-radius:0 8px 8px 0}
+.seg button[aria-pressed="true"],.chips button[aria-pressed="true"],#atIso[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:var(--navy-ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.zoom-stage>#zoomSvg{min-width:0}#attachFig .seg{margin-top:10px}
+.mv{margin-top:28px;scroll-margin-top:90px}.mvg{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;margin-top:14px}.mvends{display:flex;justify-content:space-between;font-size:.88rem;color:var(--muted)}
+#mvNow{min-height:1.2em;margin:4px 0 10px}.mvrole{padding:9px 12px;border-radius:8px;margin-bottom:8px;border:1px solid var(--line)}.mvrole b{display:block;font-size:.88rem}.mvrole.ag b{color:#b83a14}.mvrole.an b{color:#2459ad}:root[data-theme="dark"] .mvrole.ag b{color:#ff9b78}:root[data-theme="dark"] .mvrole.an b{color:#8fb8ff}
+.mvt td{position:relative;padding:7px 12px}.mvt td:last-child{width:46%;font-variant-numeric:tabular-nums}.mvt i{display:inline-block;height:9px;width:calc(var(--p)*.62);background:var(--navy);border-radius:3px;margin-right:8px;vertical-align:middle}
+.ck{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:.93rem;cursor:pointer}.ck input{width:18px;height:18px;accent-color:var(--navy)}
+.lk{font:inherit;color:var(--navy);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;min-height:28px}#oppBody tr.on td{background:var(--good-bg)}
+.attools{display:grid;gap:10px;margin-bottom:12px}.atrow{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}#atAct{gap:8px}.pull{display:flex;align-items:center;gap:10px;font-weight:600;font-size:.9rem}.pull input{width:150px}
+.attools.finding .atrow:first-of-type .pull,.attools.finding #atAct{display:none}.xt{font-size:.88rem;color:var(--muted);margin:10px 0 0}
+.figs3{min-width:0}.sc-card{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}#scFig{min-width:0}
+@media (max-width:1000px){.shell,.zoom-stage,.atlas,.reason,.grid2{grid-template-columns:minmax(0,1fr)}.toc{min-width:0}.hero,.mvg,.sc-card{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:620px){.stg{height:min(var(--h),480px)}.panel{padding:14px}.stbar{gap:4px}.stbar button{padding:4px 7px;font-size:.78rem}.seg button{padding:5px 8px;font-size:.82rem}}
+
 @media print{
   body{background:#fff;color:#000}
   .app,.topbar,.status,body::before{display:none !important}
@@ -271,6 +297,7 @@ select{font:inherit;padding:7px 10px;border-radius:8px;border:1.5px solid var(--
       <span class="meter-txt" id="meterTxt">0% done</span>
     </div>
     <button class="btn ghost small" id="saveBtn" type="button">Save progress</button>
+    <button class="btn ghost small" id="motionBtn" type="button" aria-pressed="false">Pause motion</button>
     <button class="btn ghost small" id="themeBtn" type="button" aria-pressed="false">Dark mode</button>
   </div>
 </header>
@@ -435,7 +462,7 @@ select{font:inherit;padding:7px 10px;border-radius:8px;border:1.5px solid var(--
     <!-- ATLAS -->
     <section class="lesson" id="atlas">
       <h2>Muscle atlas</h2>
-      <p class="lede">Select any muscle on the anterior or posterior figure to see where it attaches, what it does, and which muscle opposes it. When you feel ready, switch to the challenge and find muscles by name.</p>
+      <p class="lede">Turn the body and select any muscle to see where it attaches, what it does, and which muscle opposes it. Peel back the layers to find the deep muscles. When you feel ready, switch to the challenge and find muscles by name.</p>
       <div class="mode" role="group" aria-label="Atlas mode">
         <button class="btn ghost small" id="modeExplore" type="button" aria-pressed="true">Explore</button>
         <button class="btn ghost small" id="modeFind" type="button" aria-pressed="false">Find-it challenge</button>
@@ -449,7 +476,7 @@ select{font:inherit;padding:7px 10px;border-radius:8px;border:1.5px solid var(--
         <summary>Prefer a list? Select muscles by name</summary>
         <div class="listalt" id="listAlt"></div>
       </details>
-      <p class="muted" style="font-size:.9rem">The figures show superficial muscles in anatomical position. In the posterior view you are looking at the person’s back, so their left side is on your left.</p>
+      <p class="muted" id="figNote" style="font-size:.9rem">The body stands in anatomical position. In the back view you are looking at the person’s back, so their left side is on your left.</p>
       <div class="section-foot"><button class="btn ghost" data-complete="atlas" type="button">Mark section complete</button></div>
     </section>
 
@@ -561,6 +588,308 @@ function refresh(){
   renderReport();
 }
 
+/* ---------- 3D body: original geometry, no libraries. cm; +x subject's left, +y up, +z front ---------- */
+const hyp=Math.hypot, cl=(v,a,b)=>v<a?a:v>b?b:v, sst=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
+const ell=(x,y,z,cx,cy,cz,rx,ry,rz)=>{const px=(x-cx)/rx,py=(y-cy)/ry,pz=(z-cz)/rz,k0=Math.sqrt(px*px+py*py+pz*pz),a=px/rx,b=py/ry,c=pz/rz,k1=Math.sqrt(a*a+b*b+c*c);return k1<1e-6?-Math.min(rx,ry,rz):k0*(k0-1)/k1;};
+const cap=(x,y,z,ax,ay,az,bx,by,bz,ra,rb)=>{const ux=bx-ax,uy=by-ay,uz=bz-az,px=x-ax,py=y-ay,pz=z-az;let t=(px*ux+py*uy+pz*uz)/(ux*ux+uy*uy+uz*uz);t=t<0?0:t>1?1:t;const dx=px-ux*t,dy=py-uy*t,dz=pz-uz*t;return Math.sqrt(dx*dx+dy*dy+dz*dz)-(ra+(rb-ra)*t);};
+const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25;};
+const smax=(a,b,k)=>-smin(-a,-b,k);
+const tube=(P,ra,rb=ra)=>(x,y,z)=>{let d=99;for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],t0=i/(P.length-1),t1=(i+1)/(P.length-1);const v=cap(x,y,z,a[0],a[1],a[2],b[0],b[1],b[2],ra+(rb-ra)*t0,ra+(rb-ra)*t1);if(v<d)d=v;}return d;};
+const sm=(P,m=4)=>{const o=[],g=i=>P[i<0?0:i>=P.length?P.length-1:i];for(let i=0;i<P.length-1;i++)for(let j=0;j<m;j++){const t=j/m,a=g(i-1),b=g(i),c=g(i+1),d=g(i+2);o.push([0,1,2].map(k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t)));}o.push(P[P.length-1]);return o;};
+/* skin: [ellipsoid c r blend] or [cone-capsule a b ra rb blend], right half mirrored */
+const SK=[
+ {e:[0,168.5,-.6,7.4,9.6,9.3],k:1},{e:[0,161.5,3,5.9,7.2,6.2],k:4},{e:[0,156.6,6.2,2.6,2.2,2.4],k:3},
+ {c:[0,166,8.4,0,162.8,10,.75,1.15],k:1.2},{c:[1,162.5,8.8,1.1,162.4,8.9,.75,.75],k:.8},{e:[7.5,164.6,-1,.75,3,1.7],k:.6},
+ {c:[0,160,-1.6,0,144,-2.2,5.4,6],k:3},{c:[0,147,-3,14,143,-2,3.4,3.6],k:5},
+ {e:[0,127,-.4,16,22,10],k:6},{e:[6.4,131.5,6.3,6.4,4.6,2.9],k:4},{e:[9,136,-5.5,7,10,4],k:5},
+ {e:[0,107,0,14,18,9],k:6},{e:[0,92.5,-.4,15.4,12,9.5],k:6},{e:[7.2,88,-6,7.6,8,6.2],k:4},
+ {e:[18.6,140.5,-1.4,5.2,5.8,5],k:4},{c:[19.4,139,-1.4,25.4,111,-1.8,4.7,3.6],k:3},{e:[21.4,128,.8,3.8,7,3.8],k:3},
+ {c:[25.4,111,-1.8,31,87.5,1,3.7,2.35],k:1.5},{e:[26.6,104,-.4,4,6.6,3.5],k:2.5},
+ {e:[33,79.6,1.9,3.9,5.2,1.55],k:2},{c:[31,87,1,32.4,82,1.6,2.3,2],k:1.5},
+ {c:[30.4,75.8,2,30.2,69.4,3,.95,.8],k:.7},{c:[32.2,75.2,2,32.4,67,3,1,.82],k:.7},{c:[34,75.4,2,34.6,66.6,3,1.02,.84],k:.7},{c:[35.8,76.2,2,37,68.4,3,1,.82],k:.7},
+ {c:[35,83,2.4,38.4,78.6,3.6,1.5,1.2],k:1.4},{c:[38.4,78.6,3.6,40,74.4,4.2,1.15,.95],k:.6},
+ {c:[9.3,88,0,10,50,.6,8.7,5.4],k:5},{e:[10,49.5,2.4,4.6,5.4,4.4],k:2.5},{c:[10,50,.2,10.6,9,-1.4,5.1,3],k:3},{e:[10.2,37.5,-2.4,5,9.5,4.6],k:3},
+ {e:[10.6,8.4,-1.2,3.9,1.9,3],k:1.5},{c:[10.6,3.8,-3.2,11.2,3.4,3,3.4,3.3],k:2.5},{c:[11.2,3.6,3,12.2,1.9,12,3.2,2.1],k:2.5},{e:[12.2,1.9,11.5,4.2,1.9,4],k:2},{c:[9.4,1.7,14,9.8,1.6,16.2,1.5,1.35],k:1},
+ {c:[12.4,1.6,14.2,12.7,1.4,15.8,1,.95],k:.8},{c:[14.4,1.5,13,14.9,1.3,14.4,.95,.9],k:.8}
+].map(p=>{const v=p.e||p.c;p.lo=p.e?v[1]-v[4]:Math.min(v[1],v[4])-Math.max(v[6],v[7]);p.hi=p.e?v[1]+v[4]:Math.max(v[1],v[4])+Math.max(v[6],v[7]);return p;});
+function skin(X,y,z){const x=Math.abs(X);let d=9;for(let i=0;i<SK.length;i++){const p=SK[i];if(y<p.lo-6||y>p.hi+6)continue;
+ let v;if(p.e){const e=p.e;v=ell(x,y,z,e[0],e[1],e[2],e[3],e[4],e[5]);}else{const c=p.c;v=cap(x,y,z,c[0],c[1],c[2],c[3],c[4],c[5],c[6],c[7]);}d=smin(d,v,p.k);}
+ return y<0?Math.max(d,-y):d;}
+
+/* cavities */
+const CORD=[[0,161.5,-2.4],[0,155,-3.2],[0,147,-4],[0,135,-6.6],[0,124,-7],[0,112,-5.8],[0,103,-4.8],[0,96,-5.4],[0,91,-6.2]];
+const cordT=tube(CORD.slice(0,7),.62,.5),canalT=tube(CORD,1.25,.95),spineT=tube(CORD.map(p=>[0,p[1],p[2]+2.5]).slice(1),1.35,2.1);
+const spine=(x,y,z)=>{const s=Math.sin(y*2.05);return Math.min(spineT(x,y,z)+.28*s*s,Math.max(tube1(x,y,z),.15-canalT(x,y,z)),Math.abs(canalT(x,y,z)-.5)-.4+.45*Math.pow(Math.sin(y*1.02),2));};
+const spP=tube(CORD.map((p,i)=>[0,p[1]-1,p[2]-(i<1?1.1:1.5)]).slice(1),.8,.95);
+const tube1=(x,y,z)=>spP(x,y,z)+.35*Math.pow(Math.sin(y*1.02),2);
+const yd=(x,z)=>110.5+6.6*Math.max(0,1-Math.pow(x/12.4,2)-Math.pow((z-.3)/8.4,2))-(z>0?0:-z*.45);
+const visc=(x,y,z)=>smin(ell(x,y,z,0,124.5,0,12.6,21.5,7.7),smin(ell(x,y,z,0,104,1,11.4,17,6.9),ell(x,y,z,0,90,.2,8.6,9.4,6.6),4),4);
+const viscS=(x,y,z)=>Math.max(visc(x,y,z),-(spineT(x,y,z)-.3));
+const cran=(x,y,z)=>smin(ell(x,y,z,0,169.7,-.7,6.3,7.1,8),ell(x,y,z,0,163,-3.6,4.6,2.8,3.7),2);
+const thor=(x,y,z)=>Math.max(viscS(x,y,z),(yd(x,z)+.35-y)*.8), abdo=(x,y,z)=>Math.max(viscS(x,y,z),(y-yd(x,z)+.35)*.8,93.4-y), pelv=(x,y,z)=>Math.max(viscS(x,y,z),y-92.8);
+
+/* bones (mirrored with |x|) */
+const RIB=[...Array(12)].map((_,i)=>{const y=146.5-2.75*i,ym=y-4.6,s=Math.sqrt(Math.max(.05,1-Math.pow((ym-124.5)/23.4,2)));return {y,a:13.2*s,b:8.3*s,gap:i<7?.8:i<10?2.2+(i-6)*2.1:99};});
+const rib=(R,X,y,z)=>{const x=Math.abs(X);if(z>0&&x<R.gap)return hyp(R.gap-x,.5);const px=x/R.a,pz=z/R.b,k0=hyp(px,pz)||.001,k1=hyp(px/R.a,pz/R.b)||.001,dr=k0*(k0-1)/k1,dy=(y-(R.y-.52*(z+R.b)))*.88;return hyp(dr,dy)-.62;};
+const skull=(X,y,z)=>{const x=Math.abs(X),o=smin(ell(x,y,z,0,169.7,-.7,7.15,8.5,9),ell(x,y,z,0,163.2,3.2,4.9,5.6,5.4),2.5);
+ let d=Math.max(o,-cran(x,y,z));d=smax(d,-ell(x,y,z,2.9,166,8.2,1.75,1.55,3.2),.5);d=smax(d,-ell(x,y,z,0,162.7,9,.95,1.5,2.6),.3);d=Math.max(d,-ell(x,y,z,0,160,1,3.5,3.6,4.4));
+ const jaw=Math.min(cap(x,y,z,5.1,164,-.5,4.6,158.6,1.2,.7,.75),cap(x,y,z,4.6,158.6,1.2,0,156.7,7.2,.75,.95));return Math.min(d,jaw,Math.max(cap(x,y,z,0,159.9,7.4,3,159.9,5,.7,.7),-.3+.25*Math.sin(x*6)));};
+const pelvisB=(X,y,z)=>{const x=Math.abs(X);const w=Math.abs(ell(x,y,z,4.2,95.5,-1,8.2,8.6,6.6))-.62;return Math.min(smax(smax(w,smax(-(x-3.2),(z-4.8+(8.5-x)*.85)*.75,.8),.8),(y-101.6+Math.max(0,z)*.55)*.88,.8),cap(x,y,z,7.6,89,.4,.6,86.8,4.8,1.5,1),cap(x,y,z,7.6,88.5,-.5,5,82.5,-3,1.5,1.2),cap(x,y,z,5,82.5,-3,.8,85.6,4.4,1.1,.8),ell(x,y,z,0,92.5,-6,3.6,5.4,1.5));};
+const caps=L=>(X,y,z)=>{const x=Math.abs(X);let d=99;for(const c of L){const v=cap(x,y,z,c[0],c[1],c[2],c[3],c[4],c[5],c[6],c[7]);d=smin(d,v,.7);}return d;};
+const scap=(X,y,z)=>{const x=Math.abs(X),t=cl((142-y)/16,0,1);const pl=Math.abs(z+7.2-.18*(x-9)*1.0)-.35;return Math.min(Math.max(pl,x-(15.6-8*t),(6.4+1.2*t)-x,y-142,126-y),cap(x,y,z,8,139.5,-7.6,17.4,143,-3.4,.7,.9));};
+const armB=caps([[18.9,140.6,-1.4,18.9,140.6,-1.5,2.2,2.2],[19.6,139,-1.4,25,112,-1.8,1.25,1.05],[23.6,111,-1.8,26.8,111,-1.8,1.35,1.35],[24.4,111.5,-2.6,29.8,88,.4,1,.62],[26.4,109.5,-1,32,88,1.2,.72,1.05]]);
+const handB=caps([[30,86,1,33,86,1.4,.95,.95],[30.4,84.2,1.2,33.6,84.2,1.6,.9,.9],...[[31,82.6,30.4,76,30.2,69.6],[32.2,82.6,32.2,75.4,32.4,67.2],[33.2,82.6,34,75.6,34.6,66.8],[34,82.6,35.8,76.4,37,68.6]].flatMap(f=>[[f[0],f[1],1.6,f[2],f[3],2,.48,.5],[f[2],f[3],2,(f[2]+f[4])/2,(f[3]+f[5])/2,2.6,.5,.4],[(f[2]+f[4])/2,(f[3]+f[5])/2-.5,2.6,f[4],f[5],3,.42,.36]]),[34,83.4,2.2,38.2,79,3.5,.55,.55],[38.3,78.4,3.6,40,74.6,4.2,.5,.4]]);
+const legB=caps([[7.4,89.4,0,7.4,89.4,.1,2.4,2.4],[7.6,89,0,12.6,86,-.4,1.3,1.6],[12.6,86,-.4,10.2,54,.8,1.65,1.45],[8.8,52.4,-.2,11.6,52.4,-.2,1.9,1.9],[10,49.4,4.8,10,49.2,4.9,1.6,1.6],[8.9,47.6,.2,11.4,47.6,.2,1.75,1.75],[9.9,46,.8,10.4,10,-.6,1.6,1.05],[13,45,-1.2,13,8.6,-1.4,.65,.7]]);
+const footB=caps([[10.8,6.6,-1,10.9,6.4,.5,1.7,1.5],[10.6,3.2,-4.2,10.8,4,-.5,1.8,1.6],[10.4,4.8,1.4,12.2,4,3,1.2,1.1],...[[9,9.4,16],[10.6,11.2,15.8],[11.6,12.6,15.4],[12.6,13.8,14.6],[13.4,15,13.6]].flatMap((f,i)=>[[9.8+i*.8,4-i*.3,4,f[0]+.4,1.9,10.5-i*.5,i?.5:.8,i?.5:.75],[f[1],1.8,11.4-i*.4,f[1],1.4,f[2]-.4,i?.42:.75,i?.36:.6]])]);
+
+/* ---------- surface meshing (naive surface nets), snapped to the true surface ---------- */
+function meshOf(f,b,h,sym){
+ const nx=Math.ceil((b[1]-b[0])/h)+3,ny=Math.ceil((b[3]-b[2])/h)+3,nz=Math.ceil((b[5]-b[4])/h)+3,x0=sym?-(nx-1)*h/2:b[0]-h,y0=b[2]-h,z0=b[4]-h,F=new Float32Array(nx*ny*nz);
+ const sx=1,sy=nx,sz=nx*ny;
+ for(let k=0;k<nz;k++)for(let j=0;j<ny;j++){const o=k*sz+j*sy;for(let i=0;i<nx;i++){if(sym&&i>(nx-1)/2){F[o+i]=F[o+nx-1-i];continue;}F[o+i]=f(x0+i*h,y0+j*h,z0+k*h);}}
+ const V=[],I=[],id=new Int32Array(nx*ny*nz).fill(-1),E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]],O=[0,1,sy,sy+1,sz,sz+1,sz+sy,sz+sy+1];
+ for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const o=k*sz+j*sy+i;let m=0;for(let q=0;q<8;q++)if(F[o+O[q]]<0)m|=1<<q;if(m===0||m===255)continue;
+  let X=0,Y=0,Z=0,c=0;for(const[a,q]of E){if(((m>>a)&1)===((m>>q)&1))continue;const u=F[o+O[a]],t=u/(u-F[o+O[q]]);X+=(a&1)+((q&1)-(a&1))*t;Y+=(a>>1&1)+((q>>1&1)-(a>>1&1))*t;Z+=(a>>2)+((q>>2)-(a>>2))*t;c++;}
+  id[o]=V.length/3;V.push(x0+(i+X/c)*h,y0+(j+Y/c)*h,z0+(k+Z/c)*h);}
+ for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const o=k*sz+j*sy+i,s=F[o]<0;
+  [[sx,sy,sz],[sy,sz,sx],[sz,sx,sy]].forEach(([a,b2,c])=>{if((F[o+a]<0)===s)return;const p=id[o],q=id[o-b2],r=id[o-b2-c],t=id[o-c];if(p<0||q<0||r<0||t<0)return;s?I.push(p,q,r,p,r,t):I.push(p,r,q,p,t,r);});}
+ const n=V.length/3,P=new Float32Array(n*3),N=new Float32Array(n*3),e=h*.35;
+ for(let i=0;i<n;i++){let x=V[i*3],y=V[i*3+1],z=V[i*3+2];const g=()=>{const d=f(x,y,z);let a=f(x+e,y,z)-f(x-e,y,z),b1=f(x,y+e,z)-f(x,y-e,z),c=f(x,y,z+e)-f(x,y,z-e);const L=hyp(a,b1,c)||1;return[d,a/L,b1/L,c/L,L/(2*e)];};
+  const a=g(),st=cl(a[0]/Math.max(.35,a[4]),-h*.6,h*.6);x-=a[1]*st;y-=a[2]*st;z-=a[3]*st;P[i*3]=x;P[i*3+1]=y;P[i*3+2]=z;N[i*3]=a[1];N[i*3+1]=a[2];N[i*3+2]=a[3];}
+ return{P,N,I:new Uint32Array(I)};
+}
+
+/* ---------- body parts used to seat the muscles ---------- */
+const PT={T:[],A:[],L:[]};{const v0=p=>(p.e||p.c),iA=SK.findIndex(p=>v0(p)[0]===18.6),iL=SK.findIndex(p=>v0(p)[0]===9.3&&v0(p)[1]===88);SK.forEach((p,i)=>{(i<iA?PT.T:i<iL?PT.A:PT.L).push(p);});}
+const part=k=>{const P=PT[k];return(X,y,z)=>{const x=Math.abs(X);let d=9;for(const p of P){if(y<p.lo-6||y>p.hi+6)continue;let v;if(p.e){const e=p.e;v=ell(x,y,z,e[0],e[1],e[2],e[3],e[4],e[5]);}else{const c=p.c;v=cap(x,y,z,c[0],c[1],c[2],c[3],c[4],c[5],c[6],c[7]);}d=smin(d,v,p.k);}return d;};};
+const skT=part('T'),skA=part('A'),skL=part('L');
+const skB=(x,y,z)=>{let d=skT(x,y,z);if(y>62&&y<150&&Math.abs(x)>9)d=smin(d,skA(x,y,z),1.6);if(y<102)d=smin(d,skL(x,y,z),1.6);return d;};
+/* seat points: A/L/T = around the arm, leg or trunk [axis,y,angle,depth]; F/B = from the front or back [side,x,y,depth]; numbers = as given */
+const AX={T:y=>[0,y,y>146?-1.6:-.5],A:y=>y>111?[25.2-(y-111)*.206,y,-1.6]:[25.2+(111-y)*.247,y,-1.7+(111-y)*.11],L:y=>[9.3+(88-y)*.0165,y,y>50?.4:.2-(50-y)*.035]};
+const SF={T:skT,A:skA,L:skL};
+function seat(c){if(typeof c[0]==='number')return[c[0],c[1],c[2],c[3]||0];const k=c[0];
+ if(k==='F'||k==='B'){const s=k==='F'?1:-1;let z=20*s;for(let i=0;i<90;i++){const d=skB(c[1],c[2],z);if(d<.03)break;z-=s*Math.max(.04,d*.7);if(z*s<-4)break;}return[c[1],c[2],z,c[3]||0];}
+ const a=c[2]*Math.PI/180,o=AX[k](c[1]),dx=Math.sin(a),dz=Math.cos(a),f=SF[k];let t=0;for(let i=0;i<70;i++){const d=f(o[0]+dx*t,o[1],o[2]+dz*t);if(d>-.03)break;t+=Math.max(.04,-d*.8);if(t>17)break;}return[o[0]+dx*t,o[1],o[2]+dz*t,c[3]||0];}
+const cr=(P,s)=>{const n=P.length-1,q=cl(s,0,1)*n,i=Math.min(n-1,Math.floor(q)),t=q-i,g=j=>P[j<0?0:j>n?n:j],a=g(i-1),b=g(i),c=g(i+1),d=g(i+2);return b.map((_,k)=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t));};
+const E1=.12,grad=(f,x,y,z)=>{const a=f(x+E1,y,z)-f(x-E1,y,z),b=f(x,y+E1,z)-f(x,y-E1,z),c=f(x,y,z+E1)-f(x,y,z-E1),L=hyp(a,b,c)||1;return[a/L,b/L,c/L];};
+/* One muscle = a sheet of fibres (columns) with a thickness. u runs across the fibres, v along them from origin to insertion. */
+function sheet(m,C){const NU=m.nu||(C.length>3?22:14),NV=m.nv||40,P=C.map(c=>c.map(seat)),nc=P.length,T=m.T===undefined?1.2:m.T,D=m.D===undefined?.85:m.D,pw=m.pw||.75,ta=m.t||[.1,.12];
+ const base=[],nor=[],W=NU+1;
+ for(let j=0;j<=NV;j++){const v=j/NV,row=P.map(p=>cr(p,v));for(let i=0;i<=NU;i++){const u=i/NU,q=nc>1?cr(row,u):row[0];let x=q[0],y=q[1],z=q[2];const dep=D+q[3];let n;
+   if(m.raw)n=null;else{for(let s=0;s<3;s++){const d=skB(x,y,z)+dep;if(Math.abs(d)<.03)break;const g=grad(skB,x,y,z),k=cl(d,-1.4,1.4);x-=g[0]*k;y-=g[1]*k;z-=g[2]*k;}n=grad(skB,x,y,z);}
+   base.push([x,y,z]);nor.push(n);}}
+ const at=(i,j)=>base[cl(j,0,NV)*W+cl(i,0,NU)];
+ for(let j=0;j<=NV;j++)for(let i=0;i<=NU;i++)if(!nor[j*W+i]){const a=at(i+1,j),b=at(i-1,j),c=at(i,j+1),d=at(i,j-1),U=[a[0]-b[0],a[1]-b[1],a[2]-b[2]],V=[c[0]-d[0],c[1]-d[1],c[2]-d[2]];let n=[U[1]*V[2]-U[2]*V[1],U[2]*V[0]-U[0]*V[2],U[0]*V[1]-U[1]*V[0]];const L=hyp(...n)||1,s=m.flip?-1:1;nor[j*W+i]=n.map(q=>q/L*s);}
+ const R=2*NU,Pp=[],Vv=[],prof=v=>{const e=Math.min(1,sst(0,m.b0||.28,v))*(1-sst(m.b1||.7,1,v));return .16+.84*Math.pow(e,.8);};
+ for(let j=0;j<=NV;j++){const v=j/NV,f=prof(v)*T;for(let r=0;r<R;r++){const out=r<=NU,i=out?r:R-r,u=i/NU,e=Math.pow(Math.max(0,1-Math.pow(2*u-1,2)),pw*.5+.12);
+   let h=out?f*e:-.32*f*e-.05;if(out){(m.g||[]).forEach(g=>{h-=f*.34*Math.exp(-Math.pow((u-g)/.035,2))*sst(0,.25,v);});(m.x||[]).forEach(g=>{h-=f*.55*Math.exp(-Math.pow((v-g)/.016,2));});}
+   const b=base[j*W+i],n=nor[j*W+i];Pp.push(b[0]+n[0]*h,b[1]+n[1]*h,b[2]+n[2]*h);
+   let td=Math.max(1-sst(ta[0]*.6,ta[0]*1.25+.001,v+.03*Math.sin(u*31)*(ta[0]>.02)),sst(1-ta[1]*1.25-.001,1-ta[1]*.6,v+.03*Math.sin(u*27+2)));if(m.ten)td=1;if(m.ring)td=0;(m.x||[]).forEach(g=>{td=Math.max(td,.9*Math.exp(-Math.pow((v-g)/.012,2)));});if(m.tc)td=Math.max(td,.75*Math.exp(-Math.pow((u-m.tc)/.03,2)));
+   Vv.push(u,v,td,out?e:.0);}}
+ const I=[];for(let j=0;j<NV;j++)for(let r=0;r<R;r++){const a=j*R+r,b=j*R+(r+1)%R,c=a+R,d=b+R;I.push(a,b,d,a,d,c);}
+ [0,NV].forEach(j=>{for(let r=1;r<R-1;r++)I.push(j*R,j*R+r,j*R+r+1);});
+ return{P:Pp,V:Vv,I,W,NU,NV,base,mid:Array.from({length:21},(_,q)=>base[Math.round(q/20*NV)*W+(NU>>1)])};}
+/* a rounded belly along a path [x,y,z,r1,r2] for deep muscles */
+function cord(m,C){const P=C,NV=m.nv||36,R=18,Pp=[],Vv=[],mid=[],ta=m.t||[.1,.1];let U=m.up||[1,0,0];
+ for(let j=0;j<=NV;j++){const v=j/NV,q=cr(P,v),a=cr(P,v-.02),b=cr(P,v+.02);let d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];const L=hyp(...d)||1;d=d.map(k=>k/L);const dt=U[0]*d[0]+U[1]*d[1]+U[2]*d[2];let s=U.map((k,i)=>k-d[i]*dt);const ls=hyp(...s)||1;s=s.map(k=>k/ls);const w=[d[1]*s[2]-d[2]*s[1],d[2]*s[0]-d[0]*s[2],d[0]*s[1]-d[1]*s[0]];mid.push([q[0],q[1],q[2]]);
+  for(let r=0;r<R;r++){const t=r/R*2*Math.PI,c=Math.cos(t)*q[3],e=Math.sin(t)*(q[4]||q[3]);Pp.push(q[0]+s[0]*c+w[0]*e,q[1]+s[1]*c+w[1]*e,q[2]+s[2]*c+w[2]*e);Vv.push((r/R*3)%1,v,m.ten?1:Math.max(1-sst(ta[0]*.6,ta[0]*1.25+.001,v),sst(1-ta[1]*1.25-.001,1-ta[1]*.6,v)),1);}}
+ const I=[];for(let j=0;j<NV;j++)for(let r=0;r<R;r++){const a=j*R+r,b=j*R+(r+1)%R,c=a+R,d=b+R;I.push(a,b,d,a,d,c);}[0,NV].forEach(j=>{for(let r=1;r<R-1;r++)I.push(j*R,j*R+r,j*R+r+1);});
+ return{P:Pp,V:Vv,I,mid:Array.from({length:21},(_,q)=>mid[Math.round(q/20*NV)])};}
+/* ring of fibres around the eye or mouth */
+function ring(m,[cx,cy,rx,ry,wd]){const C=[0,.33,.66,1].map(k=>Array.from({length:13},(_,i)=>{const t=i/12*2*Math.PI;return['F',cx+(rx+wd*k)*Math.sin(t),cy+(ry+wd*k*.85)*Math.cos(t)];}));return sheet(Object.assign({nv:44,t:[.001,.001],b0:.001,b1:.9999},m),C);}
+const joinG=G=>{if(G.length===1)return G[0];const o={P:[],V:[],I:[],mid:G[0].mid};G.forEach(g=>{const b=o.P.length/3;for(const k of g.P)o.P.push(k);for(const k of g.V)o.V.push(k);for(const k of g.I)o.I.push(k+b);});return o;};
+function finish(g,m){const n=g.P.length/3,P=new Float32Array(g.P),N=new Float32Array(n*3);for(let i=0;i<g.I.length;i+=3){const a=g.I[i]*3,b=g.I[i+1]*3,c=g.I[i+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const k of[a,b,c]){N[k]+=nx;N[k+1]+=ny;N[k+2]+=nz;}}
+ /* outward test against the sheet's own middle */
+ for(let i=0;i<n;i++){const L=hyp(N[i*3],N[i*3+1],N[i*3+2])||1;N[i*3]/=L;N[i*3+1]/=L;N[i*3+2]/=L;}
+ let vol=0;for(let i=0;i<g.I.length;i+=3){const a=g.I[i]*3,b=g.I[i+1]*3,c=g.I[i+2]*3;vol+=P[a]*(P[b+1]*P[c+2]-P[b+2]*P[c+1])-P[a+1]*(P[b]*P[c+2]-P[b+2]*P[c])+P[a+2]*(P[b]*P[c+1]-P[b+1]*P[c]);}
+ if(vol<0)for(let i=0;i<N.length;i++)N[i]=-N[i];
+ return{P,N,V:new Float32Array(g.V),I:new Uint32Array(g.I),mid:g.mid};}
+/* ---------- the muscles: ly 0 = superficial, 1 = deep; ch = limb that carries it; w = weights along v for the near joint ---------- */
+const MU={
+ trap:{ly:0,rg:'back',ch:'A',w:v=>0,gw:v=>sst(.45,1,v),T:.85,D:.55,t:[.05,.1],C:[[[1.2,164.5,-9.8],[4.6,155,-5.6],[8.4,148.6,-1.4],[13.6,146,2]],[['B',.12,158],['B',3.6,152],[9.6,147.6,-4.4],[15.6,146.2,-1.4]],[['B',.1,149],['B',4.4,147],['B',10.4,145.6],[16.4,145,-4.6]],[['B',.1,141],['B',4.6,141.6],['B',9.6,142.4],['B',14,143.4]],[['B',.1,128],['B',3.6,133.4],['B',6.8,137.6],['B',9.6,140]],[['B',.1,113.5],['B',2.6,124],['B',5,133],['B',7.4,138.6]]]},
+ scm:{rev:1,ly:0,rg:'head',ch:'N',T:1.05,D:.5,t:[.08,.12],C:[[[6.4,163,-1.6],[5.4,156.5,1.6],[3.4,150.6,3.6],[1,145.6,4]],[[6.2,162.6,-3.4],[6,155.6,-.4],[5.2,150,1.8],[4.6,146.4,3.4]]]},
+ delt:{ly:0,rg:'arm',ch:'A',w:v=>sst(.02,.4,v),T:1.5,D:.5,t:[.06,.12],b0:.2,g:[.3,.7],C:[[[12.2,145.4,3],['A',137.6,8],['A',131,34],['A',125.4,66]],[[15.2,146.2,2],['A',139,42],['A',131.6,58],['A',124.8,76]],[[18,147,-1.4],['A',140,88],['A',132,86],['A',124.4,86]],[[16.6,145.6,-5.4],['A',138.4,134],['A',131.6,116],['A',124.8,97]],[['B',12,142.4],['A',135,166],['A',130.4,142],['A',125.4,108]]]},
+ pec:{ly:0,rg:'chest',ch:'A',w:v=>sst(.6,1,v),T:1.35,D:.75,t:[.05,.14],b1:.62,C:[[['F',2.6,144.6],['F',8.6,141.6],['F',14.6,137.6],['A',134.4,16,.3]],[['F',.8,140],['F',8,137.4],['F',14.4,134.8],['A',133.4,10,.4]],[['F',.7,133],['F',8,132.4],['F',14.2,132.4],['A',132.4,4,.5]],[['F',.8,126],['F',7.6,127],['F',13.6,129.6],['A',131.6,-4,.6]],[['F',2.6,121.4],['F',8.6,122.6],['F',13.6,127],['A',131,-12,.7]]]},
+ serr:{ly:0,rg:'chest',ch:'N',T:.7,D:.75,t:[.05,.05],parts:[0,1,2,3,4].map(i=>[[['T',131-i*3.6,56-i*1.5],['T',132.6-i*3.3,74],['T',134-i*3,94]],[['T',128.4-i*3.6,58-i*1.5],['T',130-i*3.3,76],['T',131.6-i*3,96]]])},
+ bic:{ly:0,rg:'arm',ch:'A',w:v=>sst(0,.12,v),T:1.75,D:1,t:[.13,.15],b0:.34,b1:.72,g:[.5],C:[[['A',138.6,-14,.6],['A',131,-34],['A',121,-42],['A',113,-24,.3],['A',107,-2,1.5]],[['A',138.6,2,.6],['A',131,-4],['A',121,-8],['A',113,-4,.3],['A',107,4,1.5]],[['A',138.6,16,.6],['A',131,26],['A',121,30],['A',113,18,.3],['A',107,10,1.5]]]},
+ brach:{ly:1,rg:'arm',ch:'A',T:1.1,D:1.7,t:[.08,.14],C:[[['A',125,-48],['A',117,-70],['A',109,-20,.7]],[['A',125.6,0],['A',117,0],['A',108.4,-8,.7]],[['A',125,60],['A',117,66],['A',109,8,.7]]]},
+ brr:{ly:0,rg:'arm',ch:'A',T:1.15,D:.65,t:[.06,.38],b1:.58,C:[[['A',118.6,66,.5],['A',110,36],['A',102,34],['A',94,48,.2],['A',87.6,66,.2]],[['A',117,92,.5],['A',110,74],['A',102,70],['A',94,68,.2],['A',87.4,80,.2]]]},
+ tri:{ly:0,rg:'arm',ch:'A',w:v=>sst(0,.1,v),mw:v=>sst(.84,.97,v),T:1.7,D:.95,t:[.08,.2],b0:.3,b1:.62,g:[.5],tc:0,C:[[['A',135.6,122,.4],['A',127,98],['A',119,104],['A',111.2,164,.2]],[['A',136.4,160,.4],['A',127,142],['A',119,146],['A',110.4,174,.2]],[['A',136.4,195,.4],['A',127,190],['A',119,188],['A',110.4,184,.2]],[['A',135,228,.4],['A',127,236],['A',119,230],['A',111.2,196,.2]]]},
+ flex:{ly:0,rg:'arm',ch:'A',T:1.05,D:.6,t:[.05,.4],b1:.55,g:[.34,.67],C:[[['A',112.4,-74],['A',104,6],['A',95,18],['A',86.4,16]],[['A',112.4,-84],['A',104,-34],['A',95,-22],['A',86.2,-8]],[['A',112,-94],['A',104,-74],['A',95,-60],['A',86.2,-36]],[['A',111.6,-106],['A',104,-112],['A',95,-96],['A',86.2,-68]]]},
+ ext:{ly:0,rg:'arm',ch:'A',T:.95,D:.6,t:[.05,.4],b1:.55,g:[.34,.67],C:[[['A',114,92],['A',104,84],['A',95,92],['A',86.4,106]],[['A',113,100],['A',104,116],['A',95,124],['A',86.2,132]],[['A',112.4,110],['A',104,152],['A',95,156],['A',86.2,160]],[['A',111.6,126],['A',104,190],['A',95,190],['A',86.2,188]]]},
+ rab:{rev:1,ly:0,rg:'abd',ch:'N',T:1.25,D:.7,t:[.05,.1],b0:.12,b1:.8,x:[.17,.33,.5],nv:70,C:[[['F',.45,122],['F',.4,110],['F',.4,98],['F',.5,87.2]],[['F',3.6,122.4],['F',3.4,110],['F',3.1,98],['F',1.6,86.8]],[['F',7,121.4],['F',6.4,110],['F',5.7,98],['F',2.8,87.2]]]},
+ eob:{ly:0,rg:'abd',ch:'N',T:.95,D:.65,t:[.04,.3],b0:.16,b1:.6,C:[[['T',121.6,52],['T',117,42],['F',7,112.4]],[['T',118,68],['T',112,52],['F',6.6,104]],[['T',114,84],['T',106,62],['F',5.8,95]],[['T',110,100],['T',101.6,76],['F',5.6,90.4]],[['T',107,118],['T',102,100],['F',11.4,96.8]],[['T',106,132],['T',103,124],['T',101.4,108]]]},
+ lat:{ly:0,rg:'back',ch:'A',w:v=>sst(.72,1,v),T:1.05,D:.75,t:[.13,.12],b0:.4,b1:.8,C:[[['B',.5,130],['B',7,130.6],['B',13.6,130.4],['A',132.6,-122,.7],['A',133,-60,1]],[['B',.6,122],['B',7.4,124.6],['T',127,112],['A',131.4,-108,.8],['A',132.4,-60,1]],[['B',1.4,113],['B',8.4,117.6],['T',122.6,104],['A',130.6,-100,.9],['A',131.8,-60,1]],[['B',4,105],['T',112,118],['T',119,97],['A',130,-94,1],['A',131.2,-60,1.1]],[['B',7.6,101.4],['T',109.6,108],['T',117.6,88],['A',129.6,-88,1],['A',130.6,-60,1.1]]]},
+ infra:{ly:0,rg:'back',ch:'A',w:v=>sst(.6,1,v),T:.8,D:.95,t:[.05,.2],C:[[['B',8.2,139],['B',13,139.6],['A',139.4,146,.3]],[['B',7.8,134],['B',12.6,136.6],['A',138,150,.3]],[['B',9.4,128],['B',13.4,133],['A',136.4,156,.3]]]},
+ tmaj:{ly:0,rg:'back',ch:'A',w:v=>sst(.6,1,v),T:1,D:.9,t:[.05,.15],C:[[['B',10,129],['B',14.4,132.6],['A',133.6,-140,.6]],[['B',10,125.4],['B',14.8,129.4],['A',131.6,-134,.6]]]},
+ rhom:{ly:1,rg:'back',ch:'N',T:.6,D:1.5,t:[.06,.08],C:[[['B',.5,147],['B',4.4,143.6],['B',8,140]],[['B',.5,140],['B',4,135.6],['B',7.8,131]],[['B',.5,136],['B',4,131],['B',8.2,126.6]]]},
+ erec:{ly:1,rg:'back',ch:'N',T:1.6,D:2.1,t:[.12,.06],b0:.1,b1:.85,g:[.5],nv:60,C:[[['B',.7,89],['B',.8,103],['B',.8,122],['B',.8,140],['B',1,158]],[['B',3,91],['B',3.6,103],['B',3.6,122],['B',3,140],['B',2.2,158]],[['B',5,95],['B',6.6,104],['B',6.4,122],['B',4.8,138],['B',3.2,157]]]},
+ alba:{ly:0,rg:'abd',ch:'N',ten:1,fas:1,T:.3,D:.8,C:[[['F',-.6,122.6],['F',-.55,104],['F',-.5,87]],[['F',0,122.6],['F',0,104],['F',0,87]],[['F',.6,122.6],['F',.55,104],['F',.5,87]]]},
+ tlf:{ly:0,rg:'back',ch:'N',ten:1,fas:1,T:.22,D:.72,C:[[['B',0,124],['B',0,112],['B',0,100],['B',0,90.6]],[['B',.7,124],['B',2.8,112],['B',4.4,101.6],['B',1.6,90.6]],[['B',1.2,124],['B',5.4,112],['B',8.4,103],['B',3.2,91.6]]]},
+ gmed:{ly:0,rg:'leg',ch:'L',w:v=>sst(.55,1,v),T:1.3,D:.95,t:[.05,.16],C:[[['T',100,58],['T',93.6,72],['L',86.4,80,.3]],[['T',102.4,80],['T',95,86],['L',86.4,88,.3]],[['T',102.6,106],['T',95.4,102],['L',86,96,.3]],[['T',101,130],['T',95,118],['L',85.6,104,.3]]]},
+ gmax:{ly:0,rg:'leg',ch:'L',w:v=>sst(.42,1,v),T:1.7,D:.75,t:[.05,.14],C:[[['B',5.6,99],['B',10.6,94.4],['L',86,112],['L',80,102]],[['B',3.4,96.4],['B',9.4,90.6],['L',82,124],['L',76.4,110]],[['B',1.8,92],['B',8,86],['L',78.6,138],['L',73.6,120]],[['B',1.2,87],['B',5.4,81.6],['L',76.4,160],['L',71.6,130]]]},
+ tfl:{ly:0,rg:'leg',ch:'L',w:v=>sst(.05,.5,v),T:1.05,D:.7,t:[.08,.1],C:[[['T',99.4,52],['L',88,54],['L',78,72]],[['T',100,64],['L',88,72],['L',78,86]]]},
+ itb:{ly:0,rg:'leg',ch:'L',ten:1,fas:1,T:.3,D:.5,C:[[['L',79,76],['L',66,84],['L',54,86],['L',46,66]],[['L',79,100],['L',66,98],['L',54,96],['L',46,80]]]},
+ ilio:{ly:1,rg:'leg',ch:'L',w:v=>sst(.5,.95,v),cord:1,t:[.04,.14],parts:[[[2.6,114,-3.4,.9,.9],[3.6,106,-2.2,1.7,1.6],[5.4,97.6,.4,1.7,1.5],[7.2,91,3,1.4,1.2],[8.8,83.6,-.4,.7,.7]],[[9.6,101,-2,.8,2.6],[8.4,96.6,-.4,.9,2.6],[7.8,91.6,2.6,1.1,1.4],[8.9,84,-.2,.6,.6]]]},
+ add:{ly:0,rg:'leg',ch:'L',w:v=>sst(.1,.75,v),T:1.4,D:.95,t:[.08,.1],b0:.3,g:[.34,.67],C:[[['F',3.4,88.4],['L',81,-24],['L',71,-28,.7]],[['F',1.8,87],['L',78,-54],['L',64,-46,.7]],[['F',1.2,85],['L',75,-88],['L',56.4,-78,.3]],[['B',2,82.4],['L',74,-128],['L',58,-104,.6]]]},
+ rf:{ly:0,rg:'leg',ch:'L',w:v=>sst(0,.2,v),kn:1,T:1.8,D:.85,t:[.09,.2],b0:.36,b1:.68,C:[[['F',8,95.4,.4],['L',84,-12],['L',72,-22],['L',61,-14],['L',53,-7]],[['F',8.7,95.6,.4],['L',84,1],['L',72,0],['L',61,0],['L',53,0]],[['F',9.4,95.4,.4],['L',84,14],['L',72,22],['L',61,14],['L',53,7]]]},
+ vint:{ly:1,rg:'leg',ch:'L',kn:1,T:1.2,D:2.5,t:[.06,.15],C:[[['L',82,-30],['L',68,-34],['L',54,-10]],[['L',83,8],['L',68,8],['L',54,0]],[['L',82,52],['L',68,50],['L',54,10]]]},
+ vl:{ly:0,rg:'leg',ch:'L',kn:1,T:1.7,D:.9,t:[.06,.14],b1:.72,C:[[['L',84.6,46],['L',74,26],['L',62,17],['L',52.4,9]],[['L',85.6,72],['L',74,56],['L',62,46],['L',52,22]],[['L',84.6,96],['L',74,90],['L',62,78],['L',52.4,46]]]},
+ vm:{ly:0,rg:'leg',ch:'L',kn:1,T:1.65,D:.9,t:[.08,.12],b0:.42,b1:.8,C:[[['L',76,-24],['L',66,-19],['L',58,-15],['L',50.6,-11]],[['L',76,-32],['L',66,-38],['L',57,-42],['L',50,-26]],[['L',75,-40],['L',65,-56],['L',56,-68],['L',49.6,-46]]]},
+ sar:{ly:0,rg:'leg',ch:'L',w:v=>sst(0,.24,v),kn:1,T:.85,D:.55,t:[.04,.14],b0:.12,b1:.84,nv:64,C:[[['F',10.6,98],['L',88,8],['L',77,-30],['L',64,-68],['L',53,-96],['L',46.6,-66],['L',44,-42]],[['F',11.8,97.6],['L',87,24],['L',75,-14],['L',63,-52],['L',53,-80],['L',47.6,-52],['L',45,-32]]]},
+ pat:{ly:0,rg:'leg',ch:'L',ten:1,fas:1,kn:1,T:.42,D:.4,C:[[['L',56,-12],['L',50,-17],['L',46.4,-9,.5],['L',43,-7,1.3]],[['L',56.6,0],['L',50,0],['L',46.4,0,.5],['L',43,0,1.3]],[['L',56,12],['L',50,17],['L',46.4,9,.5],['L',43,7,1.3]]]},
+ ham:{ly:0,rg:'leg',ch:'L',w:v=>sst(0,.2,v),kn:1,T:1.75,D:.9,t:[.08,.2],b0:.3,b1:.7,parts:[[[['B',4.4,82.6,.6],['L',70,180],['L',59,196],['L',51,226],['L',45.6,284]],[['B',3.6,82.6,.6],['L',70,206],['L',59,220],['L',51,240],['L',44.6,296]],[['B',3,82.8,.6],['L',70,232],['L',59,246],['L',51,256],['L',43.6,304]]],[[['B',5.2,82.6,.6],['L',70,176],['L',59,164],['L',51,136],['L',46.6,112]],[['B',6.2,82.4,.6],['L',70,152],['L',59,142],['L',51,124],['L',46.2,104]],[['B',7.4,81.8,.6],['L',70,124],['L',59,120],['L',51,112],['L',46,96]]]]},
+ gas:{ly:0,rg:'leg',ch:'L',kn:1,an:1,T:1.55,D:.75,t:[.06,.42],b0:.24,b1:.56,nv:56,parts:[[[['L',53,186,.5],['L',42,182],['L',31.4,181],['L',19,180],['L',9,180],[10.6,5,-6.4]],[['L',53,204,.5],['L',42,212],['L',31.4,206],['L',19,186],['L',9,184],[10.1,5,-6.3]],[['L',52,226,.5],['L',42,246],['L',32.4,236],['L',19,194],['L',9,189],[9.6,5,-6.1]]],[[['L',53,174,.5],['L',42,178],['L',33.4,179],['L',19,180],['L',9,180],[10.6,5,-6.4]],[['L',53,156,.5],['L',42,148],['L',33.4,154],['L',19,174],['L',9,176],[11.1,5,-6.3]],[['L',52,134,.5],['L',42,114],['L',34.4,124],['L',19,166],['L',9,171],[11.6,5,-6.1]]]]},
+ sol:{ly:0,rg:'leg',ch:'L',an:1,T:1.15,D:1.25,t:[.05,.3],b0:.2,b1:.66,nv:48,C:[[['L',45,140],['L',35,96],['L',24,112],['L',14,164],[11.2,5.2,-6]],[['L',45.6,180],['L',35,180],['L',24,180],['L',14,180],[10.6,5.2,-6.1]],[['L',45,220],['L',35,264],['L',24,248],['L',14,196],[10,5.2,-6]]]},
+ ta:{ly:0,rg:'leg',ch:'L',an:1,T:1.05,D:.55,t:[.05,.44],b1:.52,nv:48,C:[[['L',44.6,18],['L',35,-2],['L',22,-12],['L',12,-18],[9.4,6.9,4],[8.3,4,7.6]],[['L',45,44],['L',35,30],['L',22,14],['L',12,0],[10.1,7.2,4.2],[9,4.6,7.9]]]},
+ edl:{ly:0,rg:'leg',ch:'L',an:1,T:.8,D:.55,t:[.05,.46],b1:.5,nv:48,C:[[['L',44.4,46],['L',33,32],['L',20,18],['L',11,6],[11.2,6.2,5],[11.6,3.6,10.4]],[['L',44.4,60],['L',33,54],['L',20,40],['L',11,26],[12.6,5.6,5],[13.8,3,9.6]]]},
+ fib:{ly:0,rg:'leg',ch:'L',an:1,T:.9,D:.55,t:[.05,.4],b1:.55,C:[[['L',45.6,66],['L',34,56],['L',20,72],['L',9.4,112]],[['L',45.4,92],['L',34,94],['L',20,108],['L',9.4,132]]]},
+ front:{ly:0,rg:'head',ch:'N',T:.32,D:.2,t:[.12,.05],C:[[['F',.4,176],['F',.4,172.6],['F',.5,169]],[['F',3,175.6],['F',3.2,172.4],['F',3.2,169.2]],[['F',5.2,173.6],['F',5.6,171],['F',5.6,168.8]]]},
+ occ:{ly:0,rg:'head',ch:'N',ring:[3,166.1,1.35,.72,1.7],T:.3,D:.3},
+ ooris:{ly:0,rg:'head',ch:'N',mid1:1,ring:[0,159.8,1.75,.3,1.35],T:.36,D:.24},
+ bucc:{ly:0,rg:'head',ch:'N',T:.3,D:.42,t:[.1,.1],C:[[['F',5,161.6],['F',4,161.2],['F',2.6,160.6]],[['F',5,160],['F',4,159.8],['F',2.7,159.6]],[['F',4.6,158.4],['F',3.8,158.6],['F',2.6,158.9]]]},
+ zyg:{ly:0,rg:'head',ch:'N',T:.36,D:.12,t:[.05,.05],C:[[['F',5.4,164.2],['F',4.2,162.2],['F',2.9,160.4]],[['F',6,163.2],['F',4.7,161.2],['F',3.1,159.8]]]},
+ mass:{ly:0,rg:'head',ch:'N',T:.72,D:.3,t:[.18,.08],C:[[[4.9,163.6,4.6],[5,160.4,3.6],[4.6,157.8,2.6]],[[6.4,163.6,1.8],[5.8,160.4,1],[5.2,157.8,.6]]]},
+ temp:{ly:0,rg:'head',ch:'N',T:.55,D:.35,t:[.05,.2],C:[[[6.6,170,4.6],[6.4,167,4.4],[6,164.4,3.6]],[[6.6,173.6,1],[6.8,168.6,1.8],[6.2,164.4,2.8]],[[6.8,171.6,-4],[7,167.6,-1],[6.4,164.4,1.8]]]},
+ infh:{ly:0,rg:'head',ch:'N',T:.55,D:.55,t:[.06,.08],C:[[[.5,154.4,4.4],[.4,150,4],[.5,145.6,4]],[[2.4,154,4],[2.6,150,3.8],[2.2,145.8,4]]]},
+ sple:{ly:0,rg:'head',ch:'N',T:.7,D:.8,t:[.06,.08],C:[[[5.4,162.4,-5],[5.4,155,-4],[5.6,149,-3]],[[3.4,162.6,-7.4],[3,155,-6.6],[2,148,-7]]]},
+};
+/* bones, one mesh for each moving piece */
+const femB=caps([[7.4,89.4,0,7.4,89.4,.1,2.35,2.35],[7.6,89,0,12.4,86,-.4,1.25,1.5],[12.5,87,-.6,12.4,83.4,-.4,1.5,1.3],[12.2,83,-.3,10.3,57,.9,1.55,1.3],[10.3,57,.9,10.1,53,.4,1.4,2.2],[8.7,52.2,-.7,8.7,52.2,.2,1.95,2],[11.7,52.2,-.7,11.7,52.2,.2,1.95,2]]);
+const tibB=caps([[8.7,48.2,-.2,11.6,48.2,-.2,1.75,1.75],[10.1,47,.6,9.6,38,1,1.75,1.15],[10,45,1.7,10,43,1.7,.8,.6],[9.6,38,1,10.3,11,-.6,1.15,1.05],[9.7,9.6,-.4,9.4,7.6,-.4,1.2,.85],[13,45.8,-1.4,13,45.8,-1.3,1,1],[13,45,-1.2,12.9,10,-1.4,.55,.55],[12.6,9.4,-1.2,12.5,6.8,-1.2,.85,.7]]);
+const humB=caps([[18.7,141,-1.5,18.7,141,-1.4,2.25,2.25],[20.2,140.6,-.6,20.3,138.6,-.7,1.2,1.1],[19.8,138.6,-1.4,24.6,115,-1.7,1.3,1.02],[24.6,115,-1.7,25,112.4,-1.7,1.05,1.3],[23,111.8,-1.9,27.2,111.8,-1.6,1.05,1.05]]);
+const forB=caps([[24.4,112.6,-3.5,24.3,109.4,-2.4,1.05,1.05],[24.3,109.4,-2.4,29.4,88.4,.1,.95,.62],[29.4,88.4,.1,29.2,87,-.3,.75,.5],[26.8,109.6,-1.2,26.8,109.4,-1.2,1.05,1.05],[26.9,109,-1.2,26.6,106.6,-.6,.72,.8],[26.7,107,-.9,31.6,89,1.2,.7,.85],[31.6,89,1.2,31.9,87,1.2,1.1,.95]]);
+const scapB=(X,y,z)=>smin(scap(X,y,z),smin(ell(Math.abs(X),y,z,16.6,140.4,-2.6,1.1,2.2,1.6),cap(Math.abs(X),y,z,14.6,142,-3.4,15.6,142.4,1.4,.75,.6),.8),.8);
+const jaw=[[4.9,163.6,.2],[4.7,160.4,.7],[4.2,158,1.8],[3.2,157.1,4.3],[1.6,156.8,6.1],[0,156.8,6.6]].map(p=>[...p]);
+const jawF=tube(jaw,.72,.95),uJ=(x,z)=>{const r=hyp(x/3.05,Math.max(0,z-2.6)/4.3);return r;};
+const skull2=(X,y,z)=>{const x=Math.abs(X);let d=smin(ell(x,y,z,0,169.9,-1,6.9,7.9,8.5),ell(x,y,z,0,166.4,3.6,5.2,3.6,4.5),2.4);d=smin(d,ell(x,y,z,0,162.6,4.6,3.3,2.6,3.1),1.6);d=smin(d,cap(x,y,z,3,164,6.6,6.2,164.4,2,.62,.5),.8);
+ d=smax(d,-ell(x,y,z,2.95,166.1,7.8,1.7,1.45,2.6),.5);d=smax(d,-ell(x,y,z,.45,162.9,8,.62,1.35,1.8),.3);d=smin(d,cap(x,y,z,0,165.8,7.8,0,164.4,8.5,.42,.36),.5);d=Math.max(d,-ell(x,y,z,6.6,166.4,3.4,1.5,2.1,2.4));
+ d=Math.min(d,Math.max(Math.abs(uJ(x,z)-1)*3-.42,Math.abs(y-160.7)-.55,2.4-z)+.1*Math.abs(Math.sin(Math.atan2(x,z-2.6)*9.5)),Math.max(Math.abs(uJ(x,z)-.95)*3-.4,Math.abs(y-159.2)-.55,2.4-z)+.1*Math.abs(Math.sin(Math.atan2(x,z-2.6)*9.5)));
+ return Math.min(d,smin(jawF(x,y,z),Math.max(Math.abs(uJ(x,z)-.95)*3-.5,Math.abs(y-157.8)-1,2-z),.6));};
+const BN={
+ skull:{f:skull2,b:[-8,8,155,179,-10.4,9.6],h:.36,ch:'N',sym:1},
+ spine:{f:spine,b:[-3.2,3.2,89,157,-10.6,0],h:.42,ch:'N',sym:1},
+ ribs:{f:(x,y,z)=>{let d=9;const i0=cl(Math.floor((144-y-.52*(z+8))/2.75),0,11);for(let i=Math.max(0,i0-1);i<=Math.min(11,i0+2);i++){const v=rib(RIB[i],x,y,z);if(v<d)d=v;}return d;},b:[-14.4,14.4,103,148.6,-9.6,9.6],h:.52,ch:'N',sym:1},
+ stern:{f:(x,y,z)=>{const zc=8.2-.03*Math.pow(y-126,2)*.9;return Math.max(Math.abs(x)-(y>137?2.1:1.35),Math.abs(z-Math.max(4.2,zc))-.5,y-141.5,120.5-y);},b:[-2.6,2.6,120,142,2.8,9.4],h:.42,ch:'N',sym:1},
+ pelv:{f:pelvisB,b:[-13.4,13.4,80.4,104,-8.4,6.6],h:.42,ch:'N',sym:1},
+ clav:{f:tube(sm([[1.6,142,4.6],[6,144,5],[11,145,1.8],[16.6,144.6,-1.8]]),.72,.8),b:[.4,18,140.6,146.6,-3.4,6.4],h:.32,ch:'G'},
+ scap:{f:scapB,b:[5.6,19,125.4,144.8,-10,2.6],h:.34,ch:'G'},
+ hum:{f:humB,b:[16,28.8,109.6,144,-4.6,1.8],h:.36,ch:'A',rw:[1,0,0]},
+ fore:{f:forB,b:[22.8,33.4,85.6,114,-5,2.8],h:.3,ch:'A',rw:[1,1,0]},
+ hand:{f:handB,b:[29,41.4,65.8,87.6,0,5.4],h:.24,ch:'A',rw:[1,1,0]},
+ fem:{f:femB,b:[4.6,14.6,49.6,92.4,-3.4,3],h:.4,ch:'L',rw:[1,0,0]},
+ pate:{f:(x,y,z)=>ell(x,y,z,10.1,51.2,5.1,2,2.2,1.05),b:[7.8,12.4,48.6,53.8,3.8,6.4],h:.28,ch:'L',rw:[1,.55,0]},
+ tib:{f:tibB,b:[6.6,14.4,6,50.4,-3.2,3.2],h:.36,ch:'L',rw:[1,1,0]},
+ foot:{f:footB,b:[7,16.4,.4,9,-6.6,17],h:.3,ch:'L',rw:[1,1,1]},
+};
+/* ---------- small WebGL2 renderer: one shared context, one 2D canvas per figure ---------- */
+const M4={mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;},
+ persp(f,as,n,fa){const t=1/Math.tan(f/2);return new Float32Array([t/as,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]);}};
+const JP={sh:[18.9,140.6,-1.4],el:[25.1,111.4,-1.7],hip:[7.4,89.4,0],kn:[10.1,51,-.4],an:[10.5,7.6,-1],tr:[0,103,-4],nk:[0,150,-3.4]};
+const GLX=(function(){const c=document.createElement('canvas');let gl=null;try{gl=c.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:false});}catch(e){}if(!gl)return null;
+ const vs=`#version 300 es
+ precision highp float;precision highp int;layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aV;layout(location=3)in vec4 aW;
+ uniform mat4 uM;uniform vec3 uO,uJ1,uJ2,uJ3;uniform vec4 uR1,uR2,uR3,uRt,uRn;uniform float uMir,uSh,uAct,uTh,uPu;uniform vec4 uS,uX;uniform int uMode;out vec3 p,n,w;out vec4 v;
+ vec3 rot(vec3 q,vec3 k,float a){float c=cos(a),s=sin(a);return q*c+cross(k,q)*s+k*dot(k,q)*(1.-c);}
+ void main(){vec3 q=aP,N=aN;p=aP;v=aV;
+  if(uTh>0.){float wi=uMode==0&&uX.z>.5?smoothstep(uX.x-.06,uX.x+.06,aV.x+(uX.x<.01?.1:0.))*(1.-smoothstep(uX.y-.06,uX.y+.06,aV.x-(uX.y>.99?.1:0.))):1.;float b=wi*sin(3.14159*clamp(aV.y,0.,1.));q+=N*uAct*uTh*aV.w*b*abs(b)*(1.-aV.z);}
+  q=(q-uS.xyz)*uS.w+uS.xyz;
+  if(uR3.w!=0.){float a=uR3.w*aW.z;q=rot(q-uJ3,uR3.xyz,a)+uJ3;N=rot(N,uR3.xyz,a);}
+  if(uR2.w!=0.){float a=uR2.w*aW.y;q=rot(q-uJ2,uR2.xyz,a)+uJ2;N=rot(N,uR2.xyz,a);}
+  if(uR1.w!=0.){float a=uR1.w*aW.x;q=rot(q-uJ1,uR1.xyz,a)+uJ1;N=rot(N,uR1.xyz,a);}
+  if(uPu>0.){float b=sin(3.14159*clamp(aV.y,0.,1.));vec3 d=q-uJ1;q+=d/max(length(d),1.)*uPu*b*b;}
+  q.y+=uSh*aW.w;q.x*=uMir;N.x*=uMir;
+  if(uRt.w!=0.){float a=uRt.w*smoothstep(94.,132.,aP.y+(aW.w>.5?60.:0.));q=rot(q-vec3(${JP.tr}),uRt.xyz,a)+vec3(${JP.tr});N=rot(N,uRt.xyz,a);}
+  if(uRn.w!=0.&&aW.w<.5){float a=uRn.w*smoothstep(145.,158.,aP.y);q=rot(q-vec3(${JP.nk}),uRn.xyz,a)+vec3(${JP.nk});N=rot(N,uRn.xyz,a);}
+  q+=uO;w=q;n=N;gl_Position=uM*vec4(q,1.);}`;
+ const fs=`#version 300 es
+ precision highp float;precision highp int;in vec3 p,n,w;in vec4 v;out vec4 o;
+ uniform vec3 uC,uEye,uTint,uC2;uniform float uA,uFr,uK,uAct,uTi;uniform int uMode;uniform vec4 uCut,uX;
+ float h3(vec3 q){q=fract(q*.3183+vec3(.1,.2,.3));q*=17.;return fract(q.x*q.y*q.z*(q.x+q.y+q.z));}
+ float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ float fb(vec3 x){return ns(x)*.55+ns(x*2.1)*.3+ns(x*4.3)*.15;}
+ void main(){if(dot(uCut.xyz,w)<uCut.w)discard;
+  if(uMode==9){o=vec4(uC,1.);return;}
+  vec3 N=normalize(n),V=normalize(uEye-w);if(dot(N,V)<0.)N=-N;float ndv=max(dot(N,V),0.);
+  vec3 c=uC;float gls=.18,sh=30.;
+  if(uMode==0){ /* muscle: fibres run along v, tendon where v.z is high */
+   float s=ns(vec3(v.x*uK,v.y*3.5,1.3)),s2=ns(vec3(v.x*uK*2.7,v.y*6.,7.)),s3=ns(vec3(v.x*uK*.32,v.y*2.,4.));
+   float f=s*.5+s2*.3+s3*.2;vec3 T=normalize(dFdx(w)*dFdy(v.y)-dFdy(w)*dFdx(v.y)+vec3(1e-6));
+   N=normalize(N+T*(s-.5)*.35+T*(s2-.5)*.22);
+   vec3 bc=uC;if(uX.z>.5)bc=mix(uC2,uC,smoothstep(uX.x-.05,uX.x+.05,v.x+(uX.x<.01?.1:0.))*(1.-smoothstep(uX.y-.05,uX.y+.05,v.x-(uX.y>.99?.1:0.))));vec3 mu=mix(bc*.62,bc*1.28,f);mu=mix(mu,vec3(.86,.66,.58),smoothstep(.66,.86,s2)*.24);
+   vec3 te=mix(vec3(.80,.74,.62),vec3(.97,.94,.86),f);float t=smoothstep(.28,.72,v.z+(s-.5)*.55*step(.02,v.z)*(1.-step(.98,v.z)));c=mix(mu,te,t);
+   float e=smoothstep(0.,.62,v.w);c*=mix(.42,1.,e*(1.-t)+t*(.55+.45*e));gls=mix(.26,.36,t);sh=mix(34.,22.,t);c*=1.+.22*uAct*(1.-t);
+  }else if(uMode==1){float a=fb(p*.9),b=fb(p*3.1);c*=.78+.24*a+.14*b;c=mix(c,vec3(.74,.62,.46),smoothstep(.55,.8,fb(p*.35+3.))*.25);gls=.12;
+  }else if(uMode==2){c*=.94+.12*fb(p*.6);gls=.08;
+  }else if(uMode==3){float s=ns(vec3(p.x*3.2,p.y*.5,p.z*3.2));c*=.7+.5*s;gls=.12;
+  }else if(uMode==4){ /* pale tissue streaked with muscle: hands, feet, scalp */
+   float s=ns(vec3(p.x*4.,p.y*.7,p.z*4.)),a=fb(p*.55);c=mix(c,uTint,smoothstep(.42,.72,a)*uTi);c*=.8+.3*s;gls=.24;
+  }else if(uMode==5){ /* fibre or myofibril seen side-on: uK sarcomeres per cm along v */
+   float s=ns(vec3(v.x*uX.x,v.y*1.2,2.)),s2=ns(vec3(v.x*uX.x*2.6,v.y*2.,5.));c*=uX.z>.5?.88+.09*s+.09*s2:.72+.34*s+.2*s2;if(uK>0.){float d=abs(fract(v.y*uK)-.5)*2.;vec3 b=mix(c,uTint,smoothstep(.58,.68,d));b=mix(b,c*1.35,smoothstep(.2,.1,d)*.5);b=mix(b,vec3(.13,.08,.16),smoothstep(.93,.97,d));c=mix(c,b,uX.y);}gls=.3;
+  }else if(uMode==6){ /* cut end: cells packed inside */
+   vec2 g=v.xy*uK,ip=floor(g),fp=fract(g);float d1=9.,d2=9.,id=0.;for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 q=vec2(i,j);vec3 k=vec3(ip+q,3.);vec2 r=q+vec2(h3(k),h3(k+7.))*.7+.15-fp;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=h3(k+13.);}else if(d<d2)d2=d;}
+   float ed=sqrt(d2)-sqrt(d1);c=mix(uTint,c*(.8+.4*id),smoothstep(.03,.12,ed));gls=.2;
+  }else if(uMode==7){gls=.4;sh=50.;}
+  if(uMode<5)c=mix(c,uTint,uMode==4?0.:uTi);
+  vec3 E=normalize(vec3(uEye.x-w.x*.0,0.,uEye.z)+1e-5),S=vec3(E.z,0.,-E.x),K=normalize(E*.72+S*.5+vec3(0.,.62,0.));
+  float k=max(dot(N,K),0.),fl=max(dot(N,normalize(E*.4-S*.9+vec3(0.,.1,0.))),0.),sp=pow(max(dot(N,normalize(V+K)),0.),sh)*gls,rim=pow(1.-ndv,3.)*.16;
+  vec3 q=c*(vec3(.33,.32,.35)+.10*N.y+.78*k*vec3(1.04,1.,.95)+.24*fl*vec3(.9,.96,1.1))+sp+rim*vec3(.75,.82,1.)*(uMode==9?0.:1.);
+  float a=uA;if(uFr>0.)a=clamp(uA+uFr*pow(1.-ndv,2.),0.,1.);o=vec4(q*a,a);}`;
+ const mk=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x;};
+ const P=gl.createProgram();gl.attachShader(P,mk(gl.VERTEX_SHADER,vs));gl.attachShader(P,mk(gl.FRAGMENT_SHADER,fs));gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(P));gl.useProgram(P);
+ const U={},nu=gl.getProgramParameter(P,gl.ACTIVE_UNIFORMS);for(let i=0;i<nu;i++){const k=gl.getActiveUniform(P,i).name;U[k]=gl.getUniformLocation(P,k);}
+ const up=m=>{const a=gl.createVertexArray();gl.bindVertexArray(a);const n=m.P.length/3;[[0,m.P,3],[1,m.N,3],[2,m.V||new Float32Array(n*4),4],[3,m.W||new Float32Array(n*4),4]].forEach(([i,d,s])=>{gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,0,0);});gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.I,gl.STATIC_DRAW);gl.bindVertexArray(null);return{v:a,n:m.I.length};};
+ return{c,gl,U,up};})();
+let Z3=null,AT=null,RS=null;
+const MESH={},VIEWS=[],TICKS=[];let modelReady=false,motionOn=!reduce,QUAL=1;
+const redrawAll=()=>VIEWS.forEach(v=>v.dirty=true);
+/* the same movement on the CPU, so labels and lengths follow the model */
+const rotv=(q,k,a)=>{const c=Math.cos(a),s=Math.sin(a),d=k[0]*q[0]+k[1]*q[1]+k[2]*q[2];return[q[0]*c+(k[1]*q[2]-k[2]*q[1])*s+k[0]*d*(1-c),q[1]*c+(k[2]*q[0]-k[0]*q[2])*s+k[1]*d*(1-c),q[2]*c+(k[0]*q[1]-k[1]*q[0])*s+k[2]*d*(1-c)];};
+const about=(q,j,r,w)=>{if(!r||!r[3]||!w)return q;const v=rotv([q[0]-j[0],q[1]-j[1],q[2]-j[2]],r,r[3]*w);return[v[0]+j[0],v[1]+j[1],v[2]+j[2]];};
+function moveP(q0,W,ch,pose,mir=1){let q=q0;const P=pose||{},on=mir>0||P.both;if(on&&ch==='L'&&P.leg){q=about(q,JP.an,P.leg.d,W[2]);q=about(q,JP.kn,P.leg.m,W[1]);q=about(q,JP.hip,P.leg.p,W[0]);}if(on&&ch==='A'&&P.arm){q=about(q,JP.el,P.arm.m,W[1]);q=about(q,JP.sh,P.arm.p,W[0]);}
+ q=[q[0]*mir,q[1]+(on?(P.shrug||0):0)*W[3],q[2]];q=about(q,JP.tr,P.trunk,sst(94,132,q0[1]+(W[3]>.5?60:0)));if(W[3]<.5)q=about(q,JP.nk,P.neck,sst(145,158,q0[1]));return q;}
+class View{
+ constructor(cv,o){Object.assign(this,{cv,x:cv.getContext('2d'),yaw:0,pitch:.05,dist:420,t:[0,90,0],fov:.42,vis:false,dirty:true,spin:0,zmin:24,zmax:560},o);this.home={yaw:this.yaw,pitch:this.pitch,dist:this.dist,t:this.t.slice()};this.goal=null;VIEWS.push(this);cv.tabIndex=0;
+  let d=null;const pts=new Map();const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];};
+  cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);d={x:e.clientX,y:e.clientY,m:0};this.goal=null;this.spin=0;this.touched=true;try{cv.setPointerCapture(e.pointerId);}catch(_){}});
+  cv.addEventListener('pointermove',e=>{if(!d){if(this.hover&&e.pointerType==='mouse'&&!this.hv){this.hv=1;requestAnimationFrame(()=>{this.hv=0;this.hover(this.pickAt(...pos(e)));});}return;}
+   if(pts.size===2&&pts.has(e.pointerId)){const q=[...pts.values()],a=hyp(q[0][0]-q[1][0],q[0][1]-q[1][1]);pts.set(e.pointerId,[e.clientX,e.clientY]);const r=[...pts.values()],b=hyp(r[0][0]-r[1][0],r[0][1]-r[1][1]);d.m=99;if(b>5)this.dist=cl(this.dist*a/b,this.zmin,this.zmax);this.dirty=true;return;}
+   const a=e.clientX-d.x,b=e.clientY-d.y;d.m+=Math.abs(a)+Math.abs(b);d.x=e.clientX;d.y=e.clientY;if(d.m<5)return;if(e.shiftKey){const B=this.basis(),k=this.dist*.0011;this.t=this.t.map((v,i)=>v-B.r[i]*a*k+B.u[i]*b*k);}else{this.yaw-=a*.009;this.pitch=cl(this.pitch+b*.006,-1.2,1.3);}this.dirty=true;});
+  const end=e=>{pts.delete(e.pointerId);if(e.type==='pointerup'&&d&&d.m<6&&this.pick)this.pick(this.pickAt(...pos(e)));d=null;};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('pointerleave',()=>{if(this.hover&&!d)this.hover(null);});
+  cv.addEventListener('keydown',e=>{const k={ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,.15],ArrowDown:[0,-.15]}[e.key];if(k){e.preventDefault();this.goal=null;this.spin=0;this.yaw+=k[0];this.pitch=cl(this.pitch+k[1],-1.2,1.3);this.dirty=true;}else if(e.key==='+'||e.key==='=')this.zoom(.85);else if(e.key==='-')this.zoom(1.18);});
+  if('IntersectionObserver'in window)new IntersectionObserver(a=>{this.vis=a[a.length-1].isIntersecting;this.dirty=true;},{rootMargin:'60px'}).observe(cv);else this.vis=true;if('ResizeObserver'in window)new ResizeObserver(()=>this.dirty=true).observe(cv);}
+ fv(){return 2*Math.atan(Math.tan(this.fov/2)*Math.max(1,(this.fit||.62)*this.H/this.W));}
+ zoom(k){this.to({dist:cl((this.goal?this.goal.dist:this.dist)*k,this.zmin,this.zmax)});}
+ to(g,fast){let y=g.yaw;if(y!==undefined){while(y-this.yaw>Math.PI)y-=2*Math.PI;while(y-this.yaw<-Math.PI)y+=2*Math.PI;}this.goal={yaw:y===undefined?this.yaw:y,pitch:g.pitch===undefined?this.pitch:g.pitch,dist:g.dist||this.dist,t:(g.t||this.t).slice()};if(fast||!motionOn){Object.assign(this,this.goal,{t:this.goal.t.slice()});this.goal=null;}this.dirty=true;}
+ basis(){const a=this.yaw,b=this.pitch,f=[Math.sin(a)*Math.cos(b),Math.sin(b),Math.cos(a)*Math.cos(b)],r=[Math.cos(a),0,-Math.sin(a)],u=[f[1]*r[2]-f[2]*r[1],f[2]*r[0]-f[0]*r[2],f[0]*r[1]-f[1]*r[0]];return{f,r,u,eye:this.t.map((v,i)=>v+f[i]*this.dist)};}
+ mat(){const{f,r,u,eye}=this.basis(),D=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],v=new Float32Array([r[0],u[0],f[0],0,r[1],u[1],f[1],0,r[2],u[2],f[2],0,-D(r,eye),-D(u,eye),-D(f,eye),1]);this.eye=eye;return this.m=M4.mul(M4.persp(this.fv(),this.W/this.H,Math.max(2,this.dist-130),this.dist+150),v);}
+ proj(p){const m=this.m,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];return[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5)*this.w,(.5-(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5)*this.h];}
+ tick(dt){let b=this.dirty;const g=this.goal;if(g){const k=1-Math.exp(-dt*5);let e=0;['yaw','pitch','dist'].forEach(n=>{const q=g[n]-this[n];this[n]+=q*k;e+=Math.abs(q)*(n==='dist'?.02:1);});g.t.forEach((v,i)=>{const q=v-this.t[i];this.t[i]+=q*k;e+=Math.abs(q)*.03;});if(e<.004){Object.assign(this,{yaw:g.yaw,pitch:g.pitch,dist:g.dist,t:g.t});this.goal=null;}b=true;}
+  if(this.spin&&motionOn){this.yaw+=this.spin*dt;b=true;}if(this.anim&&this.anim(dt))b=true;if(b){this.dirty=false;this.render();}}
+ size(){const cw=this.cv.clientWidth,ch=this.cv.clientHeight;if(!cw)return 0;const dp=Math.min(2,window.devicePixelRatio||1);this.FW=Math.round(cw*dp);this.FH=Math.round(ch*dp);this.W=Math.round(this.FW*QUAL);this.H=Math.round(this.FH*QUAL);this.w=cw;this.h=ch;this.dp=dp;const c=GLX.c;if(c.width<this.W||c.height<this.H){c.width=Math.max(c.width,this.W);c.height=Math.max(c.height,this.H);}return 1;}
+ clear(){const{gl,U}=GLX,{W,H}=this;gl.viewport(0,0,W,H);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,W+2,H+2);gl.clearColor(0,0,0,0);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.uniformMatrix4fv(U.uM,false,this.mat());gl.uniform3fv(U.uEye,this.eye);}
+ render(){if(!modelReady||!this.size())return;const{c,gl}=GLX,{W,H,FW,FH,dp}=this;if(this.cv.width!==FW||this.cv.height!==FH){this.cv.width=FW;this.cv.height=FH;}
+  this.clear();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);const L=this.items(this)||[],so=i=>(i.a===undefined||i.a>=1)&&!i.fr;L.filter(so).forEach(i=>this.put(i));const tr=L.filter(i=>!so(i));
+  tr.forEach(i=>{gl.colorMask(false,false,false,false);this.put(i);gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL);this.put(i);gl.depthFunc(gl.LESS);if(!i.keep){/* later see-through parts may show behind */}});
+  const x=this.x;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,FW,FH);x.drawImage(c,0,c.height-H,W,H,0,0,FW,FH);x.setTransform(dp,0,0,dp,0,0);if(this.over)this.over(x,this);}
+ pickAt(px,py){if(!modelReady||!this.size())return null;const{gl}=GLX;this.clear();gl.disable(gl.BLEND);const X=Math.round(px/this.w*this.W),Y=Math.round((1-py/this.h)*this.H);gl.scissor(X-1,Y-1,3,3);const L=(this.items(this)||[]).filter(i=>i.id&&(i.a===undefined||i.a>.5||i.pk));L.forEach((i,k)=>this.put(i,k+1));const b=new Uint8Array(4);gl.readPixels(X,Y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,b);return b[3]&&b[0]?L[b[0]-1].id:null;}
+ put(i,pid){const m=MESH[i.m];if(!m)return;const{gl,U}=GLX,Z=[0,0,0,0],P=i.pose||{},on=(i.mir||1)>0||P.both,ch=m.ch,f=(u,v)=>gl.uniform4fv(u,v||Z);
+  f(U.uR1,on?(ch==='A'&&P.arm?P.arm.p:ch==='L'&&P.leg?P.leg.p:Z):Z);f(U.uR2,on?(ch==='A'&&P.arm?P.arm.m:ch==='L'&&P.leg?P.leg.m:Z):Z);f(U.uR3,on&&ch==='L'&&P.leg?P.leg.d:Z);gl.uniform3fv(U.uJ1,ch==='A'?JP.sh:JP.hip);gl.uniform3fv(U.uJ2,ch==='A'?JP.el:JP.kn);gl.uniform3fv(U.uJ3,JP.an);f(U.uRt,P.trunk);f(U.uRn,P.neck);gl.uniform1f(U.uSh,on?(P.shrug||0):0);
+  gl.uniform1f(U.uMir,i.mir||1);gl.uniform3fv(U.uO,i.o||[0,0,0]);f(U.uS,i.sc||[0,0,0,1]);gl.uniform1f(U.uAct,i.act||0);gl.uniform1f(U.uTh,m.T||0);gl.uniform1f(U.uPu,i.pu||0);f(U.uCut,i.cut||[0,0,0,-1]);f(U.uX,i.win||i.x||m.x);gl.uniform3fv(U.uC2,i.c2||[.80,.62,.58]);
+  gl.uniform1i(U.uMode,pid?9:i.mode===undefined?m.mode||0:i.mode);gl.uniform3fv(U.uC,pid?[pid/255,0,0]:i.c||m.c||[1,1,1]);gl.uniform1f(U.uA,i.a===undefined?1:i.a);gl.uniform1f(U.uFr,i.fr||0);gl.uniform1f(U.uK,i.k||m.k||20);gl.uniform3fv(U.uTint,i.tint||m.tint||[1,1,1]);gl.uniform1f(U.uTi,i.ti===undefined?m.ti||0:i.ti);
+  gl.disable(gl.CULL_FACE);gl.bindVertexArray(m.v);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0);}
+}
+let lt=0,slow=.016,qn=0;
+function frame(t){const raw=(t-lt)/1000||0,dt=Math.min(.1,raw);lt=t;if(modelReady&&raw<1){slow=slow*.93+raw*.07;if(slow>.055&&QUAL>.55&&++qn>50){QUAL-=.2;qn=0;redrawAll();}}TICKS.forEach(f=>f(dt));if(modelReady)VIEWS.forEach(v=>{if(v.vis)v.tick(dt);});requestAnimationFrame(frame);}
+/* ---------- build the body ---------- */
+const MRED=[.70,.20,.17];
+const wArm=y=>1-sst(108.6,114.2,y),wKn=y=>1-sst(47,55,y),wAn=y=>1-sst(5.6,12,y);
+function buildMuscle(k){const m=MU[k],G=m.ring?[ring(m,m.ring)]:(m.parts||[m.C]).map(c=>m.cord?cord(m,c):sheet(m,c)),g=finish(joinG(G),m),n=g.P.length/3,W=new Float32Array(n*4),wt=(v,y)=>m.ch==='A'?[m.w?m.w(v):1,m.mw?m.mw(v):wArm(y),0,m.gw?m.gw(v):m.w?Math.max(.0,1):1]:m.ch==='L'?[m.w?m.w(v):1,wKn(y),wAn(y),0]:[0,0,0,0];
+ for(let i=0;i<n;i++)W.set(wt(g.V[i*4+1],g.P[i*3+1]),i*4);g.W=W;const M=MESH[k]=GLX.up(g);let wd=0;if(m.C){const a=seat(m.C[0][1]),b=seat(m.C[m.C.length-1][Math.min(1,m.C[m.C.length-1].length-1)]);wd=hyp(a[0]-b[0],a[1]-b[1],a[2]-b[2]);}
+ let c=[0,0,0];for(let i=0;i<n;i++)for(let q=0;q<3;q++)c[q]+=g.P[i*3+q]/n;Object.assign(M,{ch:m.ch,T:m.cord?.5:(m.ten?0:(m.T||1.2)*.42),c:MRED,k:cl(wd*4.2||22,10,60),cen:c,mid:g.mid.map((p,i)=>[p,wt(i/20,p[1])]),mode:0});}
+function buildBone(k){const b=BN[k],g=meshOf(b.f,b.b,b.h),n=g.P.length/3,W=new Float32Array(n*4),w=b.ch==='A'?[...b.rw,1]:b.ch==='L'?[...b.rw,0]:b.ch==='G'?[0,0,0,1]:[0,0,0,0];for(let i=0;i<n;i++)W.set(w,i*4);g.W=W;MESH['b_'+k]=Object.assign(GLX.up(g),{ch:b.ch,c:[.91,.86,.74],mode:1,sym:b.sym,w});}
+const hStrip=(id,f,b,h,ch,wf,o)=>{const g=meshOf(f,b,h),n=g.P.length/3,W=new Float32Array(n*4);for(let i=0;i<n;i++)W.set(wf(g.P[i*3+1],g.P[i*3],g.P[i*3+2]),i*4);g.W=W;MESH[id]=Object.assign(GLX.up(g),{ch,mode:4},o);};
+
 /* ---------- joint schematic renderer ---------- */
 function geom(sc,th){
   const J={x:200,y:170},r=th*Math.PI/180,u={x:-Math.sin(r),y:Math.cos(r)},pA={x:-Math.cos(r),y:-Math.sin(r)},s=sc.side==="A"?1:-1,off=sc.off||10;
@@ -600,7 +929,7 @@ function animate(el,sc,from,to,o,done){
 const BICEPS={muscle:"Biceps brachii",joint:"elbow",sideA:"Anterior",sideB:"Posterior",side:"A",origin:[184,46],d:32,start:22,end:112,len:125,prox:"Humerus (upper arm)"};
 const heroEl=$("#heroFig");
 function heroRun(){heroEl.innerHTML=jointSVG(BICEPS,BICEPS.start,{labels:true});setTimeout(()=>animate(heroEl,BICEPS,BICEPS.start,BICEPS.end,{labels:true,aria:"Biceps brachii flexing the elbow"}),500)}
-heroRun();$("#heroReplay").addEventListener("click",heroRun);
+if(!GLX)heroRun();$("#heroReplay").addEventListener("click",heroRun);
 
 /* ---------- knowledge checks ---------- */
 const KC={
@@ -661,9 +990,9 @@ const ladder=$("#ladder");
 ladder.innerHTML=LEVELS.map((l,i)=>`<li><button type="button" data-z="${i}" aria-pressed="false"><span class="n">${i+1}</span>${l.t}</button></li>`).join("");
 function showZoom(i){zoomIdx=i;const L=LEVELS[i];
  ladder.querySelectorAll("button").forEach(b=>{const on=+b.dataset.z===i;b.setAttribute("aria-pressed",on);b.classList.toggle("seen",S.zoomSeen.includes(+b.dataset.z))});
- $("#zoomSvg").innerHTML=L.svg();$("#zoomTitle").textContent=(i+1)+". "+L.t;$("#zoomText").textContent=L.txt;
- $("#zoomExtra").innerHTML=L.extra?`<div class="range"><label for="sarcRange">Contract the sarcomere</label><input type="range" id="sarcRange" min="0" max="100" value="${Math.round((S._sarc||0)*100)}"><span class="muted" id="sarcRead"></span></div>`:(i<4?`<button class="btn small" type="button" id="zoomNext">Zoom in</button>`:"");
- if(L.extra){const r=$("#sarcRange"),upd=()=>{S._sarc=r.value/100;$("#zoomSvg").innerHTML=sarcomere(S._sarc);$("#sarcRead").textContent=`Sarcomere length ${Math.round(100-30*S._sarc)}% of resting. The A band stays the same; the I bands and H zone shrink.`};r.addEventListener("input",upd);upd()}
+ if(Z3)Z3.show(i);else $("#zoomSvg").innerHTML=L.svg();$("#zoomTitle").textContent=(i+1)+". "+L.t;$("#zoomText").textContent=L.txt;
+ $("#zoomExtra").innerHTML=L.extra?`<div class="range"><label for="sarcRange">Contract the sarcomere</label><input type="range" id="sarcRange" min="0" max="100" value="${Math.round((S._sarc||0)*100)}"><span class="muted" id="sarcRead"></span></div>${Z3?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn small" type="button" id="sarcPlay">Contract and relax</button><button class="btn ghost small" type="button" id="sarcEnd">Look along the filaments</button></div>`:""}`:(i<4?`<button class="btn small" type="button" id="zoomNext">Zoom in</button>`:"");
+ if(L.extra){const r=$("#sarcRange"),upd=()=>{S._sarc=r.value/100;if(Z3)Z3.set(S._sarc);else $("#zoomSvg").innerHTML=sarcomere(S._sarc);$("#sarcRead").textContent=`Sarcomere length ${Math.round(100-30*S._sarc)}% of resting. The A band stays the same; the I bands and H zone shrink.`};r.addEventListener("input",()=>{upd();const b=$("#sarcPlay");if(b)b.textContent="Contract and relax"});upd();if(Z3){$("#sarcPlay").addEventListener("click",e=>Z3.toggle(e.target));$("#sarcEnd").addEventListener("click",()=>Z3.end())}}
  else $("#zoomNext").addEventListener("click",()=>showZoom(i+1));
  if(!S.zoomSeen.includes(i)){S.zoomSeen.push(i);save(false)}
 }
@@ -744,16 +1073,17 @@ function fig(view){
  const dec=DECOR[view].replace(/^<g>/,"<g>")+DECOR[view].replace("<g>","<g"+MIR+">");
  return `<figure><svg class="figure" viewBox="20 20 260 610" aria-label="${view==="ant"?"Anterior":"Posterior"} view"><g class="skin"><path class="f" d="${SIL} Z"/><path class="f" d="${SIL} Z"${MIR}/><path class="o" d="${SIL}"/><path class="o" d="${SIL}"${MIR}/><circle cx="150" cy="44" r="25"/></g>${dec}${ms}</svg><figcaption>${view==="ant"?"Anterior view":"Posterior view"}</figcaption></figure>`;
 }
-$("#figs").innerHTML=fig("ant")+fig("post");
+if(!GLX)$("#figs").innerHTML=fig("ant")+fig("post");
 $("#listAlt").innerHTML=IDS.map(id=>`<button type="button" data-id="${id}">${M[id].n}</button>`).join("");
 let mode="explore",find=null;
 function mark(id,cls){$$(".m").forEach(g=>g.classList.toggle(cls,g.dataset.id===id))}
-function clearMarks(){$$(".m").forEach(g=>g.classList.remove("sel","hint","miss"))}
+function clearMarks(){if(AT)AT.clear();$$(".m").forEach(g=>g.classList.remove("sel","hint","miss"))}
 function info(id){const m=M[id];
  $("#infoPanel").innerHTML=`<div class="tag">${m.r}</div><h3>${m.n}</h3><dl><div><dt>Origin</dt><dd>${m.o}</dd></div><div><dt>Insertion</dt><dd>${m.i}</dd></div><div><dt>Action</dt><dd>${m.a}</dd></div><div><dt>Joint crossed and side</dt><dd>${m.j}</dd></div><div><dt>Main antagonist</dt><dd>${m.x}</dd></div><div><dt>Remember it</dt><dd>${m.t}</dd></div></dl>`;}
 function explored(){$("#exploredCount").textContent=`Explored ${S.explored.length} of ${IDS.length} muscles`;$$("#listAlt button").forEach(b=>b.classList.toggle("seen",S.explored.includes(b.dataset.id)))}
-function introPanel(){$("#infoPanel").innerHTML=`<h3>Select a muscle</h3><p>Choose any colored muscle on either figure, or use the list below the figures. Keyboard users can press Tab to move between muscles and Enter to select.</p><p class="muted">Tip: for each muscle, say which joint it crosses and on which side before you read its action.</p>`}
+function introPanel(){$("#infoPanel").innerHTML=`<h3>Select a muscle</h3><p>${GLX?"Select any muscle on the body, or choose it by name in the list below. Drag to turn the body.":"Choose any colored muscle on either figure, or use the list below the figures. Keyboard users can press Tab to move between muscles and Enter to select."}</p><p class="muted">Tip: for each muscle, say which joint it crosses and on which side before you read its action.</p>`}
 function choose(id){
+ if(AT){AT.choose(id,true);return}
  if(mode==="explore"){clearMarks();mark(id,"sel");info(id);if(!S.explored.includes(id)){S.explored.push(id);save(false)}explored();return}
  if(!find||find.locked)return;
  const target=find.list[find.k];find.locked=true;clearMarks();
@@ -762,11 +1092,11 @@ function choose(id){
 }
 function findPanel(fb){const done=find.k>=find.list.length;
  if(done){$("#infoPanel").innerHTML=`<h3>Challenge complete</h3><p class="findbig">${find.score} of ${find.list.length}</p><p>${find.score===find.list.length?"Every muscle found.":"Switch to Explore to review the ones you missed, then try again."}</p><button class="btn" type="button" id="findAgain">Try a new set</button>`;$("#findAgain").addEventListener("click",startFind);return}
- $("#infoPanel").innerHTML=`<div class="tag">Muscle ${find.k+1} of ${find.list.length}. Score: ${find.score}</div><p style="margin:0">Find the</p><p class="findbig">${M[find.list[find.k]].n}</p><p>${fb||"Select it on either figure."}</p>${fb?`<button class="btn" type="button" id="findNext">${find.k+1===find.list.length?"See my score":"Next muscle"}</button>`:""}`;
+ $("#infoPanel").innerHTML=`<div class="tag">Muscle ${find.k+1} of ${find.list.length}. Score: ${find.score}</div><p style="margin:0">Find the</p><p class="findbig">${M[find.list[find.k]].n}</p><p>${fb||(GLX?"Turn the body and select it.":"Select it on either figure.")}</p>${fb?`<button class="btn" type="button" id="findNext">${find.k+1===find.list.length?"See my score":"Next muscle"}</button>`:""}`;
  const n=$("#findNext");if(n){n.addEventListener("click",()=>{find.k++;find.locked=false;clearMarks();if(find.k>=find.list.length){S.findit.last=find.score;S.findit.best=Math.max(S.findit.best||0,find.score);save(false)}findPanel()});n.focus()}
 }
 function startFind(){find={list:shuffle(IDS).slice(0,8),k:0,score:0,locked:false};clearMarks();findPanel()}
-function setMode(m){mode=m;$("#modeExplore").setAttribute("aria-pressed",m==="explore");$("#modeFind").setAttribute("aria-pressed",m==="find");clearMarks();if(m==="find")startFind();else introPanel()}
+function setMode(m){mode=m;$("#modeExplore").setAttribute("aria-pressed",m==="explore");$("#modeFind").setAttribute("aria-pressed",m==="find");clearMarks();if(AT)AT.mode(m);if(m==="find")startFind();else introPanel()}
 $("#modeExplore").addEventListener("click",()=>setMode("explore"));$("#modeFind").addEventListener("click",()=>setMode("find"));
 $("#figs").addEventListener("click",e=>{const g=e.target.closest(".m");if(g)choose(g.dataset.id)});
 $("#figs").addEventListener("keydown",e=>{const g=e.target.closest(".m");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();choose(g.dataset.id)}});
@@ -793,15 +1123,15 @@ function scList(){$("#scList").innerHTML=SC.map((s,i)=>{const r=S.reason[s.id];r
 function scShow(i){scIdx=i;const s=SC[i],r=S.reason[s.id];scList();
  const side=s.side==="A"?s.sideA:s.sideB,correct=Object.values(S.reason).filter(Boolean).length,answered=Object.keys(S.reason).length;
  $("#scPanel").innerHTML=`<div class="tag">Scenario ${i+1} of ${SC.length}. First-try score: ${correct} of ${answered} answered</div><h3>${s.muscle} at the ${s.joint}</h3><div class="sc-card"><div id="scFig"></div><div><p>The ${s.muscle.toLowerCase()==="hamstrings"||s.muscle==="Adductor group"?s.muscle.toLowerCase()+" cross":s.muscle+" crosses"} the <b>${side.toLowerCase()}</b> side of the ${s.joint}. ${s.prox}</p><p><b>Predict:</b> when it contracts, what happens at the ${s.joint}?</p><div class="choice" role="group" aria-label="Choose an action">${s.opts.map(o=>`<button type="button" class="opt" data-o="${o}">${o}</button>`).join("")}</div><div class="fb" id="scFb" aria-live="polite"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost small" type="button" id="scReplay" ${r===undefined?"hidden":""}>Replay contraction</button><button class="btn small" type="button" id="scNext">${i+1<SC.length?"Next scenario":"Back to first"}</button></div></div></div>`;
- const figEl=$("#scFig");figEl.innerHTML=jointSVG(s,r===undefined?s.start:s.end,{labels:true});
+ const figEl=$("#scFig");if(RS){figEl.append(RS.el);RS.show(s.id,r!==undefined)}else figEl.innerHTML=jointSVG(s,r===undefined?s.start:s.end,{labels:true});
  if(r!==undefined){$("#scFb").innerHTML=`<strong class="${r?"ok":"no"}">${r?"You predicted correctly.":"Answered earlier."}</strong> ${s.why}`;$$("#scPanel .opt").forEach(b=>{b.disabled=true;if(b.dataset.o===s.ans)b.classList.add("right")})}
  $$("#scPanel .opt").forEach(b=>b.addEventListener("click",()=>{const ok=b.dataset.o===s.ans;
   if(S.reason[s.id]===undefined){S.reason[s.id]=ok;save(false);scList()}
   b.classList.add(ok?"right":"wrong");
-  if(ok){$$("#scPanel .opt").forEach(x=>x.disabled=true);$("#scFb").innerHTML=`<strong class="ok">Correct.</strong> ${s.why}`;$("#scReplay").hidden=false;animate(figEl,s,s.start,s.end,{labels:true})}
+  if(ok){$$("#scPanel .opt").forEach(x=>x.disabled=true);$("#scFb").innerHTML=`<strong class="ok">Correct.</strong> ${s.why}`;$("#scReplay").hidden=false;if(RS)RS.play();else animate(figEl,s,s.start,s.end,{labels:true})}
   else $("#scFb").innerHTML=`<strong class="no">Not quite.</strong> The muscle pulls the moving bone toward the ${side.toLowerCase()} side. Which action moves it that way?`;
  }));
- $("#scReplay").addEventListener("click",()=>animate(figEl,s,s.start,s.end,{labels:true}));
+ $("#scReplay").addEventListener("click",()=>RS?RS.play():animate(figEl,s,s.start,s.end,{labels:true}));
  $("#scNext").addEventListener("click",()=>scShow((i+1)%SC.length));
 }
 $("#scList").addEventListener("click",e=>{const b=e.target.closest("button");if(b)scShow(+b.dataset.i)});
@@ -860,9 +1190,250 @@ $("#printBtn").addEventListener("click",()=>{save(false);const now=new Date();
  $("#printReport").innerHTML=`<h1 style="font-size:20pt;margin:0 0 4pt">Muscular System Lesson: Progress Report</h1><p style="margin:0 0 12pt">Human Anatomy. Muscles, attachments, and actions.</p><table style="width:100%;border-collapse:collapse;margin-bottom:14pt"><tr><th style="text-align:left;width:35%">Student</th><td>${esc(S.name||"(name not entered)")}</td></tr><tr><th style="text-align:left">Date printed</th><td>${now.toLocaleString()}</td></tr><tr><th style="text-align:left">Overall section completion</th><td>${Math.round(SECTIONS.filter(s=>S.sections[s[0]]).length/SECTIONS.length*100)}%</td></tr></table><h2 style="font-size:14pt">Activity results</h2><table style="width:100%;border-collapse:collapse;margin-bottom:14pt"><thead><tr><th style="text-align:left">Activity</th><th style="text-align:left">Result</th></tr></thead><tbody>${stats().map(s=>`<tr><td>${s[0]}</td><td>${s[1]}</td></tr>`).join("")}</tbody></table><h2 style="font-size:14pt">Sections</h2><table style="width:100%;border-collapse:collapse;margin-bottom:14pt"><tbody>${SECTIONS.map(s=>`<tr><td>${s[1]}</td><td>${S.sections[s[0]]?"Complete":"Not complete"}</td></tr>`).join("")}</tbody></table>${S.quiz&&S.quiz.missed.length?`<p>Final check questions to review: ${S.quiz.missed.join(", ")}.</p>`:""}<p style="margin-top:28pt">Student signature: ______________________________</p>`;
  window.print()});
 $("#saveBtn").addEventListener("click",()=>save(true));$("#saveBtn2").addEventListener("click",()=>save(true));
-$("#resetBtn").addEventListener("click",()=>{if(!confirm("Reset all progress for this lesson? This clears your saved answers and scores on this device."))return;const nm=S.name;S=fresh();S.name=nm;store.del(KEY);save(false);
+let rsT=0;$("#resetBtn").addEventListener("click",()=>{const rb=$("#resetBtn");if(!rsT){rb.textContent="Select again to erase everything";rsT=setTimeout(()=>{rsT=0;rb.textContent="Reset all progress"},5000);return}clearTimeout(rsT);rsT=0;rb.textContent="Reset all progress";const nm=S.name;S=fresh();S.name=nm;store.del(KEY);save(false);
  $$(".kc").forEach(b=>{b.querySelectorAll(".opt").forEach(o=>{o.disabled=false;o.classList.remove("right","wrong")});b.querySelector(".fb").innerHTML=""});
- buildQuiz();buildMatch();scShow(0);showZoom(0);explored();setMode("explore");ROLES.forEach((r,i)=>{$("#role"+i).value="";$("#rfb"+i).innerHTML=""});$("#rolesFb").textContent="";attachR.value=0;attachDraw();status("Progress reset.")});
+ buildQuiz();buildMatch();scShow(0);showZoom(0);explored();setMode("explore");ROLES.forEach((r,i)=>{$("#role"+i).value="";$("#rfb"+i).innerHTML=""});$("#rolesFb").textContent="";attachR.value=0;if(GLX)attach3.reset();else attachDraw();status("Progress reset.")});
+
+/* =====================================================================
+   3D FIGURES AND SIMULATORS (the SVG figures above stay as the fallback)
+   ===================================================================== */
+const XM={
+ brach:{n:"Brachialis",r:"Anterior arm, deep to biceps",o:"Anterior surface of the distal half of the humerus",i:"Ulnar tuberosity and coronoid process of the ulna",a:"Flexes the elbow in every forearm position.",j:"Elbow; crosses anterior to the joint",x:"Triceps brachii",t:"It pushes the biceps up and out when it is well developed."},
+ serr:{n:"Serratus anterior",r:"Side of the chest",o:"Outer surfaces of the upper 8 or 9 ribs",i:"Medial border of the scapula, on its rib side",a:"Protracts the scapula and rotates it upward so the arm can rise overhead.",j:"Moves the scapula on the thorax",x:"Rhomboids and middle trapezius",t:"When it is weak, the scapula lifts off the back: a “winged” scapula."},
+ infra:{n:"Infraspinatus",r:"Posterior shoulder (rotator cuff)",o:"Infraspinous fossa of the scapula",i:"Greater tubercle of the humerus",a:"Laterally rotates the arm and holds the humeral head in its socket.",j:"Shoulder; crosses posterior to the joint",x:"Pectoralis major and latissimus dorsi (medial rotation)",t:"One of the four rotator cuff muscles."},
+ tmaj:{n:"Teres major",r:"Posterior shoulder",o:"Inferior angle of the scapula",i:"Medial lip of the intertubercular sulcus of the humerus",a:"Extends, adducts, and medially rotates the arm.",j:"Shoulder; crosses inferior to the joint",x:"Deltoid",t:"It works alongside latissimus dorsi."},
+ rhom:{n:"Rhomboids",r:"Upper back, deep to trapezius",o:"Spinous processes of C7 to T5",i:"Medial border of the scapula",a:"Retract the scapula and rotate it downward.",j:"Moves the scapula on the thorax",x:"Serratus anterior",t:"Squeeze your shoulder blades together to feel them."},
+ erec:{n:"Erector spinae",r:"Deep back",o:"Sacrum, iliac crest, and vertebrae",i:"Ribs, vertebrae farther up, and the skull",a:"Extends the vertebral column and holds the trunk upright.",j:"Vertebral column; lies posterior to it",x:"Rectus abdominis",t:"A long column of muscle on each side of the spine."},
+ flex:{n:"Forearm flexors",r:"Anterior forearm (group)",o:"Medial epicondyle of the humerus, with some fibers from the radius and ulna",i:"Carpals, metacarpals, and phalanges",a:"Flex the wrist and fingers.",j:"Wrist and finger joints; cross anterior to them",x:"Forearm extensors",t:"Make a fist and watch their tendons rise at the wrist."},
+ ext:{n:"Forearm extensors",r:"Posterior forearm (group)",o:"Lateral epicondyle of the humerus, with some fibers from the radius and ulna",i:"Metacarpals and phalanges",a:"Extend the wrist and fingers.",j:"Wrist and finger joints; cross posterior to them",x:"Forearm flexors",t:"Overuse near their origin is called tennis elbow."},
+ ilio:{n:"Iliopsoas",r:"Deep hip",o:"Lumbar vertebrae (psoas major) and iliac fossa (iliacus)",i:"Lesser trochanter of the femur",a:"Flexes the hip; it is the strongest hip flexor.",j:"Hip; crosses anterior to the joint",x:"Gluteus maximus",t:"Two muscles, psoas major and iliacus, that share one tendon."},
+ tfl:{n:"Tensor fasciae latae",r:"Lateral hip",o:"Iliac crest near the anterior superior iliac spine",i:"Iliotibial tract",a:"Flexes, abducts, and medially rotates the thigh.",j:"Hip; crosses anterior and lateral to the joint",x:"Gluteus maximus and adductor group",t:"It tightens the iliotibial tract and helps steady the knee."},
+ vint:{n:"Vastus intermedius",r:"Anterior thigh, deep (quadriceps)",o:"Anterior and lateral shaft of the femur",i:"Tibial tuberosity via the quadriceps tendon and patellar ligament",a:"Extends the knee.",j:"Knee; crosses anterior to the joint",x:"Hamstrings",t:"The fourth quadriceps muscle, hidden under rectus femoris."},
+ edl:{n:"Extensor digitorum longus",r:"Anterior leg",o:"Lateral condyle of the tibia and the fibula",i:"Toes 2 to 5",a:"Extends the toes and dorsiflexes the foot.",j:"Ankle and toes; crosses anterior to the ankle",x:"Gastrocnemius and soleus (at the ankle)",t:"Lift your toes to see its tendons on top of the foot."},
+ fib:{n:"Fibularis longus",r:"Lateral leg",o:"Head and upper lateral shaft of the fibula",i:"First metatarsal and medial cuneiform, under the foot",a:"Everts and plantar flexes the foot.",j:"Ankle; passes behind the lateral malleolus",x:"Tibialis anterior",t:"Also called peroneus longus."},
+ front:{n:"Frontalis",r:"Forehead",o:"Epicranial aponeurosis",i:"Skin of the eyebrows and forehead",a:"Raises the eyebrows and wrinkles the forehead.",j:"None; it moves skin",x:"Corrugator supercilii and orbicularis oculi",t:"Facial muscles insert on skin instead of bone."},
+ occ:{n:"Orbicularis oculi",r:"Around the eye",o:"Medial orbit",i:"Skin around the orbit and eyelids",a:"Closes the eye.",j:"None; it moves skin",x:"Levator palpebrae superioris",t:"Its fibers run in a circle, so contracting them closes the opening."},
+ ooris:{n:"Orbicularis oris",r:"Around the mouth",o:"Muscles and tissue around the mouth",i:"Skin and lining of the lips",a:"Closes and purses the lips.",j:"None; it moves skin",x:"Muscles that open the mouth and lips",t:"The “kissing” muscle."},
+ zyg:{n:"Zygomaticus major",r:"Cheek",o:"Zygomatic bone",i:"Corner of the mouth",a:"Pulls the corner of the mouth up and out: a smile.",j:"None; it moves skin",x:"Depressor anguli oris",t:"The smiling muscle."},
+ bucc:{n:"Buccinator",r:"Cheek",o:"Maxilla and mandible beside the molars",i:"Orbicularis oris at the corner of the mouth",a:"Presses the cheek against the teeth, which keeps food between them.",j:"None; it moves the cheek",x:"None at a joint",t:"You use it to blow and to sip through a straw."},
+ mass:{n:"Masseter",r:"Jaw",o:"Zygomatic arch",i:"Angle and ramus of the mandible",a:"Elevates the mandible, closing the jaw.",j:"Jaw (temporomandibular joint)",x:"Digastric and other jaw openers",t:"Clench your teeth and feel it bulge."},
+ temp:{n:"Temporalis",r:"Side of the head",o:"Temporal fossa of the skull",i:"Coronoid process of the mandible",a:"Elevates and retracts the mandible.",j:"Jaw (temporomandibular joint)",x:"Digastric and lateral pterygoid",t:"Feel your temple while you chew."},
+ infh:{n:"Infrahyoid muscles",r:"Anterior neck (group)",o:"Sternum, scapula, and larynx",i:"Hyoid bone and larynx",a:"Lower the hyoid bone and larynx after swallowing.",j:"Moves the hyoid bone",x:"Suprahyoid muscles",t:"Often called the strap muscles."},
+ sple:{n:"Splenius capitis",r:"Posterior neck",o:"Ligamentum nuchae and spinous processes of C7 to T3",i:"Mastoid process and occipital bone",a:"Both sides extend the neck. One side turns the face toward the same side.",j:"Cervical spine; lies posterior",x:"Sternocleidomastoid",t:"It wraps the neck like a bandage."}
+};
+const FA={itb:["Iliotibial tract","A long, thick band of fascia on the lateral thigh. Tensor fasciae latae and gluteus maximus pull on it, and it helps steady the knee."],tlf:["Thoracolumbar fascia","A strong, flat sheet of connective tissue in the lower back. Latissimus dorsi takes part of its origin here."],pat:["Quadriceps tendon and patellar ligament","The four quadriceps muscles share one tendon. It continues past the patella as the patellar ligament and reaches the tibial tuberosity."],alba:["Linea alba","A seam of connective tissue down the middle of the abdomen where the aponeuroses of the abdominal muscles meet."]};
+const NAME=id=>M[id]?M[id].n:XM[id]?XM[id].n:FA[id]?FA[id][0]:"";
+const col=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const D2=Math.PI/180;
+/* ---------- drawing over the figures ---------- */
+function pill(x,s,px,py,o={}){x.font=`${o.w||650} ${o.z||13}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;const w=x.measureText(s).width+16,h=(o.z||13)+11,L=o.al==='l'?px:o.al==='r'?px-w:px-w/2;x.fillStyle=o.bg||col('--surface');x.strokeStyle=o.bd||col('--line');x.lineWidth=1.4;x.beginPath();x.roundRect(L,py-h/2,w,h,7);x.fill();x.stroke();x.fillStyle=o.fg||col('--ink');x.textAlign='left';x.textBaseline='middle';x.fillText(s,L+8,py+.5);return[L,w,h];}
+/* labels: {t,p:[screen x,y],c}. They sit in the side columns and never overlap. */
+function labels(x,v,L,top=26){const by=[[],[]];x.font='650 13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';L.forEach(l=>{if(!l.p)return;let s=l.s===undefined?(l.p[0]<v.w/2?0:1):l.s;const w=x.measureText(l.t).width+44,fits=q=>q?l.p[0]<v.w-w:l.p[0]>w;if((l.s===undefined||v.w<430)&&!fits(s)&&fits(1-s))s=1-s;by[s].push(l);});by.forEach((B,k)=>{B.sort((a,b)=>a.p[1]-b.p[1]);let y=top;const gap=30;const Y=B.map(l=>{const q=Math.max(y,l.p[1]);y=q+gap;return q;});const over=y-gap-(v.h-(v.foot||58));if(over>0){let lim=v.h-(v.foot||58);for(let i=B.length-1;i>=0;i--){Y[i]=Math.min(Y[i],lim);lim=Y[i]-gap;}}
+  B.forEach((l,i)=>{const px=k?v.w-10:10,c=l.c||col('--ink');const[a,w]=pill(x,l.t,px,Y[i],{al:k?'r':'l',bd:l.c,fg:l.c&&!l.dot?undefined:undefined});const ex=k?a:a+w;x.strokeStyle=c;x.lineWidth=1.3;x.beginPath();x.moveTo(ex,Y[i]);x.lineTo(l.p[0],l.p[1]);x.stroke();x.fillStyle=c;x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(l.p[0],l.p[1],l.c?5.5:3.6,0,7);x.fill();x.stroke();});});}
+/* ---------- figure shell ---------- */
+const CAMS=[['Front',0],['Side',Math.PI/2],['Back',Math.PI]];
+const stage=(id,label,h,extra='',cams=true)=>`<div class="stg" style="--h:${h}px"><canvas id="${id}" role="img" aria-label="${label} Drag or use the arrow keys to turn it. Press plus or minus to zoom."></canvas><div class="ld">Building the 3D model</div><div class="stbar">${extra}${cams?CAMS.map(c=>`<button type="button" data-y="${c[1]}">${c[0]}</button>`).join(''):''}<button type="button" data-z=".8" aria-label="Zoom in">+</button><button type="button" data-z="1.25" aria-label="Zoom out">−</button><button type="button" data-fit>Reset view</button></div></div>`;
+function wire(v){const b=v.cv.parentNode.querySelector('.stbar');b.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;v.spin=0;v.touched=true;if(t.dataset.y!==undefined)v.to({yaw:+t.dataset.y*(v.side||1),pitch:.03});else if(t.dataset.z)v.zoom(+t.dataset.z);else if(t.dataset.fit!==undefined)v.to(v.home);});return v;}
+/* ---------- body as a draw list ---------- */
+const BONES=Object.keys(BN);
+function boneItems(L,o={}){const e={pose:o.pose,a:o.a,fr:o.fr,c:o.c};for(const k of BONES){if(o.only&&!o.only.includes(k))continue;if(BN[k].sym)L.push({m:'b_'+k,...e});else{L.push({m:'b_'+k,mir:1,...e});if(!o.one)L.push({m:'b_'+k,mir:-1,...e});}}}
+function soft(L,o={}){const e={pose:o.pose,o:o.o};L.push({m:'x_head',...e},{m:'x_eye',...e},{m:'x_iris',...e});for(const s of[1,-1])for(const m of['x_hand','x_foot','x_knee'])L.push({m,mir:s,...e});if(o.core){L.push({m:'x_core',...e});for(const s of[1,-1])L.push({m:'x_corA',mir:s,...e},{m:'x_corL',mir:s,...e});}}
+/* ---------- movements at each joint ---------- */
+const MO={
+ shF:{jt:"Shoulder",n:["Flexion","Extension"],lo:-40,hi:95,rest:0,pose:d=>({arm:{p:[1,0,0,-d*D2],m:[1,0,0,-12*D2]}}),A:[["pec"],["delt",[0,.36]]],B:[["lat"],["delt",[.64,1]],["tmaj"]],cam:{yaw:1.15,t:[13,130,0],dist:190},ch:'A',J:'sh'},
+ shA:{jt:"Shoulder",n:["Abduction","Adduction"],lo:0,hi:84,rest:0,pose:d=>({arm:{p:[0,0,1,d*D2],m:[1,0,0,0]}}),A:[["delt",[.3,.7]]],B:[["lat"],["pec"],["tmaj"]],cam:{yaw:.28,t:[16,126,0],dist:205},ch:'A',J:'sh'},
+ elF:{jt:"Elbow",n:["Flexion","Extension"],lo:0,hi:125,rest:0,pose:d=>({arm:{p:[1,0,0,0],m:[1,0,0,-d*D2]}}),A:[["bic"],["brach"],["brr"]],B:[["tri"]],cam:{yaw:1.35,t:[22,117,4],dist:150},ch:'A',J:'el'},
+ trF:{jt:"Trunk",n:["Flexion","Extension"],lo:-18,hi:48,rest:0,pose:d=>({trunk:[1,0,0,d*D2],both:1}),A:[["rab"],["eob"]],B:[["erec"]],cam:{yaw:1.25,t:[0,122,4],dist:235},both:1,J:'tr'},
+ hiF:{jt:"Hip",n:["Flexion","Extension"],lo:-20,hi:82,rest:0,pose:d=>({leg:{p:[1,0,0,-d*D2],m:[1,0,0,Math.max(0,d)*.7*D2],d:[1,0,0,0]}}),A:[["ilio"],["rf"]],B:[["gmax"],["ham"]],cam:{yaw:1.25,t:[5,76,6],dist:220},ch:'L',J:'hip'},
+ hiA:{jt:"Hip",n:["Abduction","Adduction"],lo:-12,hi:42,rest:0,pose:d=>({leg:{p:[0,0,1,d*D2],m:[1,0,0,0],d:[1,0,0,0]}}),A:[["gmed"]],B:[["add"]],cam:{yaw:.25,t:[8,66,0],dist:250},ch:'L',J:'hip'},
+ knE:{jt:"Knee",n:["Extension","Flexion"],lo:-105,hi:0,rest:0,pose:d=>({leg:{p:[1,0,0,0],m:[1,0,0,-d*D2],d:[1,0,0,0]}}),A:[["rf"],["vl"],["vm"],["vint"]],B:[["ham"],["gas"]],cam:{yaw:1.3,t:[9,52,-4],dist:215},ch:'L',J:'kn'},
+ anD:{jt:"Ankle",n:["Dorsiflexion","Plantar flexion"],lo:-45,hi:22,rest:0,pose:d=>({leg:{p:[1,0,0,0],m:[1,0,0,0],d:[1,0,0,-d*D2]}}),A:[["ta"],["edl"]],B:[["gas"],["sol"]],cam:{yaw:1.3,t:[10,26,1],dist:140},ch:'L',J:'an'},
+ nk:{pose:d=>({neck:[.25,-.9,-.42,d*D2]}),lo:0,hi:38,cam:{yaw:.35,t:[0,152,0],dist:120}},
+ shr:{pose:d=>({shrug:d,both:1}),lo:0,hi:3.4,cam:{yaw:2.75,t:[0,138,0],dist:190}},
+ twist:{pose:d=>({trunk:[0,-1,0,d*D2],both:1}),lo:0,hi:32,cam:{yaw:.55,t:[0,116,0],dist:210}}
+};
+const RK=["shF","shA","elF","trF","hiF","hiA","knE","anD"];
+/* what each atlas muscle does when it contracts: movement, from, to */
+const ACT={scm:['nk',0,38],trap:['shr',0,3.4],delt:['shA',2,82],pec:['shF',-15,75],bic:['elF',5,118],brr:['elF',5,110],tri:['elF',105,2],rab:['trF',-6,45],eob:['twist',0,32],lat:['shF',85,-32],gmed:['hiA',-4,38],gmax:['hiF',60,-18],rf:['knE',-85,0],vl:['knE',-85,0],vm:['knE',-85,0],sar:['hiF',-5,70],add:['hiA',36,-8],ham:['knE',0,-95],ta:['anD',-28,21],gas:['anD',5,-44],sol:['anD',5,-44],brach:['elF',5,118],ilio:['hiF',-10,78],erec:['trF',42,-14],vint:['knE',-85,0],edl:['anD',-28,21],fib:['anD',5,-30],infra:null,tmaj:['shF',85,-32],tfl:['hiA',0,34]};
+const ends=(id,pose,mir=1)=>{const m=MESH[id];if(!m)return null;const c=MU[id].ch,f=q=>moveP(q[0],q[1],c,pose,mir);const r=[f(m.mid[0]),f(m.mid[20])];return MU[id].rev?r.reverse():r;};
+const mlen=(id,pose)=>{const m=MESH[id],c=MU[id].ch;let s=0,a=null;m.mid.forEach(q=>{const p=moveP(q[0],q[1],c,pose);if(a)s+=hyp(p[0]-a[0],p[1]-a[1],p[2]-a[2]);a=p;});return s;};
+/* length as a share of resting: a shortening muscle is a taut line; a lengthening one wraps the joint. The quadriceps are followed through the patellar ligament at the knee. */
+const mrat=(id,pose,rest,knee)=>{if(knee&&['rf','vl','vm','vint'].includes(id))return(mlen(id,pose)+mlen('pat',pose))/(mlen(id,rest)+mlen('pat',rest));const ch=P=>{const e=ends(id,P);return hyp(e[0][0]-e[1][0],e[0][1]-e[1][1],e[0][2]-e[1][2]);},c=ch(pose)/ch(rest);return c<1?c:Math.max(1,mlen(id,pose)/mlen(id,rest));};
+const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+function tween(ms,f,done){if(!motionOn){f(1);done&&done();return{stop(){}};}let t0=performance.now(),dead=false;(function s(t){if(dead)return;const k=cl((t-t0)/ms,0,1);f(ease(k));if(k<1)requestAnimationFrame(s);else done&&done();})(t0);return{stop(){dead=true;}};}
+const AG=[.93,.30,.13],AN2=[.22,.47,.86];
+
+/* ---------- hero: a working arm on the whole figure ---------- */
+function hero3(){const h=$('#heroFig');h.innerHTML=stage('hero3','Muscles of the upper body. The biceps brachii bends the elbow.',560);let d=0,ph=0,run=0;
+ const v=wire(new View($('#hero3'),{yaw:.62,pitch:.04,dist:222,t:[9,129,2],fit:.95,foot:60,items(){const L=[],pose={arm:{p:[1,0,0,-d*.10*D2],m:[1,0,0,-d*D2]}},k=d/118;for(const id in MU){if(MU[id].ly&&id!=='brach')continue;const e=id==='bic'?{act:k,c:[.70+.16*k,.20+.06*k,.16]}:id==='brach'||id==='brr'?{act:k*.6}:{};L.push({m:id,pose,...e},{m:id,mir:-1,pose});}boneItems(L,{pose});soft(L,{pose,core:1});this.ps=pose;return L;},
+  anim(dt){if(!motionOn)return false;ph+=dt;const T=6.4,k=(ph%T)/T;d=118*(k<.4?ease(k/.4):k<.55?1:k<.92?1-ease((k-.55)/.37):0);return true;},
+  over(x){const e=ends('bic',this.ps);if(this.w<300)return;labels(x,this,[{t:'Origin (fixed)',p:this.proj(e[0]),c:col('--navy'),s:1},{t:'Insertion (moves)',p:this.proj(e[1]),c:col('--green'),s:1}]);}}));
+ if(!motionOn)d=60;const r=$('#heroReplay');r.replaceWith(r.cloneNode(true));$('#heroReplay').addEventListener('click',()=>{ph=0;if(!motionOn)tween(1,()=>{d=d>60?0:118;v.dirty=true;});v.to(v.home);});}
+
+/* ---------- tendons and attachments ---------- */
+function attach3(){const el=$('#attachFig');el.innerHTML=stage('att3','The biceps brachii between the scapula and the radius.',440)+`<div class="seg" role="group" aria-label="Which end is held still"><button type="button" data-f="0" aria-pressed="true">Curl: forearm moves</button><button type="button" data-f="1" aria-pressed="false">Pull-up: forearm fixed</button></div>`;
+ let fixed=0,all=false;const R=$('#attachRange'),nr=R.cloneNode(true);R.replaceWith(nr);const val=()=>+nr.value*1.2,pose=()=>({arm:{p:[1,0,0,0],m:[1,0,0,-val()*D2]}});
+ const v=wire(new View($('#att3'),{yaw:1.3,pitch:.04,dist:178,t:[23,116,12],fit:.9,items(){const P=pose(),k=val()/120,L=[];boneItems(L,{pose:P,one:1,only:['clav','scap','hum','fore','hand']});L.push({m:'bic',pose:P,act:k,c:[.72+.14*k,.21,.17]});if(fixed)L.push({m:'x_bar',pose:P});return L;},
+  over(x){const e=ends('bic',pose());labels(x,this,[{t:fixed?'Origin (moves)':'Origin (fixed)',p:this.proj(e[0]),c:col('--navy')},{t:fixed?'Insertion (fixed)':'Insertion (moves)',p:this.proj(e[1]),c:col('--green')},{t:'Belly',p:this.proj(moveP(MESH.bic.mid[10][0],MESH.bic.mid[10][1],'A',pose()))}]);}}));
+ const base=v.mat.bind(v);v.mat=function(){const m=base();if(!fixed)return m;const a=Math.PI+val()*D2,c=Math.cos(a),s=Math.sin(a),[,y,z]=JP.el;/* turn the whole arm so the forearm stays still, hand up */
+  const G=new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,y-c*y+s*z,z-s*y-c*z,1]);return this.m=M4.mul(m,G);};
+ const Z0={arm:{p:[1,0,0,0],m:[1,0,0,0]}};
+ const upd=()=>{if(!MESH.bic)return;const p=+nr.value;$('#attachRead').textContent=`Muscle length: ${Math.round(mrat('bic',pose(),Z0)*100)}% of resting. Elbow ${p<5?"extended":p>90?"fully flexed":"flexing"}. ${fixed?'Now the insertion is held still and the origin travels, so the body rises toward the hand.':'The origin hasn’t moved; the insertion has traveled toward it.'}`;v.dirty=true;};
+ nr.addEventListener('input',()=>{upd();if(!S.demoUsed){S.demoUsed=true;save(false);}});
+ el.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fixed=+b.dataset.f;el.querySelectorAll('.seg button').forEach(q=>q.setAttribute('aria-pressed',q===b));v.home=Object.assign({},v.home,fixed?{t:[24,121,-9],dist:200}:{t:[23,116,12],dist:178});v.to(v.home);upd();});
+ attach3.reset=()=>{nr.value=0;upd();};upd();}
+
+/* ---------- opposing muscles movement simulator ---------- */
+function oppose3(){const anchor=$('#oppBody').closest('.tbl-wrap'),h=anchor.previousElementSibling;const box=document.createElement('div');box.className='panel mv';box.innerHTML=`<h3>Movement simulator: watch opposing groups trade roles</h3><p class="muted">Choose a joint, then move it in either direction. The agonist shortens and bulges. The antagonist on the other side lengthens.</p><div class="chips" id="mvJ" role="group" aria-label="Joint and movement">${RK.map((k,i)=>`<button type="button" data-k="${k}" aria-pressed="false">${MO[k].jt}: ${MO[k].n[0].toLowerCase()} and ${MO[k].n[1].toLowerCase()}</button>`).join('')}</div>
+ <div class="mvg"><div>${stage('mv3','Skeleton with the opposing muscles of the chosen joint.',500)}<div class="range"><label for="mvR">Joint position</label><input type="range" id="mvR" min="0" max="100" value="0"><div class="mvends"><span id="mvLo"></span><span id="mvHi"></span></div></div></div>
+ <div><div class="choice" style="margin-top:0"><button class="btn" type="button" id="mvB"></button><button class="btn" type="button" id="mvA"></button></div><p id="mvNow" class="findbig" aria-live="polite"></p><div class="mvrole ag"><b>Agonist, shortening</b><span id="mvAg"></span></div><div class="mvrole an"><b>Antagonist, lengthening</b><span id="mvAn"></span></div><table class="mvt"><thead><tr><th scope="col">Muscle</th><th scope="col">Length</th></tr></thead><tbody id="mvT"></tbody></table><p class="muted" style="font-size:.88rem;margin:8px 0 0">Lengths come from the model and show the trend, not a measurement of a real person.</p><label class="ck"><input type="checkbox" id="mvAll"> Show the other muscles</label></div></div>`;
+ h.parentNode.insertBefore(box,h);
+ let k='elF',d=0,dir=1,tw=null,act=0;const O=()=>MO[k],pose=()=>O().pose(d);
+ const v=wire(new View($('#mv3'),{yaw:1.35,dist:150,t:[22,117,4],fit:.95,items(){const o=O(),P=pose(),L=[],ag=dir>0?o.A:o.B,an=dir>0?o.B:o.A,f=(d-o.lo)/(o.hi-o.lo),kA=dir>0?f:1-f,mine=new Set([...ag,...an].map(q=>q[0]));boneItems(L,{pose:P});
+   if($('#mvAll').checked)for(const id in MU){if(mine.has(id)||FA[id])continue;L.push({m:id,pose:P,c:[.80,.62,.58],a:1},{m:id,mir:-1,pose:P,c:[.80,.62,.58]});}
+   const put=(q,e)=>{const x=q[1]?[q[1][0],q[1][1],1,0]:undefined;L.push({m:q[0],pose:P,win:x,...e});if(o.both)L.push({m:q[0],mir:-1,pose:P,win:x,...e});};
+   if(k==='knE'||k==='hiF')L.push({m:'pat',pose:P});const seen=new Set();ag.forEach(q=>{const tw2=an.find(r=>r[0]===q[0]);seen.add(q[0]);put(q,{act:.25+.95*kA,c:AG,c2:tw2?AN2:null,pu:q[0]==='delt'&&k==='shA'?1.1*kA:0});});an.forEach(q=>{if(seen.has(q[0]))return;put(q,{act:-.35*kA,c:AN2});});return L;},
+  over(x){const o=O(),P=pose(),ag=dir>0?o.A:o.B,an=dir>0?o.B:o.A;const mk=(q,c)=>{const m=MESH[q[0]],n=m.mid[10];let p=n[0];return{t:NAME(q[0]),p:this.proj(moveP(p,n[1],MU[q[0]].ch,P)),c};};const u=new Set();labels(x,this,[...ag.map(q=>mk(q,'#d9481c')),...an.map(q=>mk(q,'#2f6fd0'))].filter(l=>!u.has(l.t)&&u.add(l.t)));}}));
+ const R=$('#mvR');const txt=l=>l.map(q=>NAME(q[0])+(q[1]?(q[1][0]===0?' (anterior fibers)':q[1][1]===1?' (posterior fibers)':' (middle fibers)'):'')).join(', ');
+ const ui=()=>{const o=O(),P=pose();R.value=Math.round((d-o.lo)/(o.hi-o.lo)*100);$('#mvNow').textContent=`${o.jt} ${o.n[dir>0?0:1].toLowerCase()}`;$('#mvAg').textContent=txt(dir>0?o.A:o.B);$('#mvAn').textContent=txt(dir>0?o.B:o.A);if(!modelReady)return;const ids=[...new Set([...(dir>0?o.A:o.B),...(dir>0?o.B:o.A)].filter(q=>k!=='shF'||q[0]!=='delt').map(q=>q[0]))];const Z=o.pose(o.rest);$('#mvT').innerHTML=ids.map(id=>{const p=Math.round(mrat(id,P,Z,k==='knE')*100);return`<tr><td>${NAME(id)}</td><td><i style="--p:${cl(p-40,2,100)}%"></i>${p}%</td></tr>`;}).join('');v.dirty=true;};
+ const set=q=>{k=q;const o=O();tw&&tw.stop();d=k==='knE'?o.lo*.7:o.rest;dir=1;box.querySelectorAll('#mvJ button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===q));$('#mvA').textContent=o.n[0];$('#mvB').textContent=o.n[1];$('#mvLo').textContent=o.n[1];$('#mvHi').textContent=o.n[0];v.home={yaw:o.cam.yaw,pitch:.05,dist:o.cam.dist,t:o.cam.t};v.to(v.home);R.setAttribute('aria-label',`${o.jt} position from ${o.n[1]} to ${o.n[0]}`);$$('#oppBody tr').forEach((r,i)=>r.classList.toggle('on',RK[i]===q));ui();};
+ const go=s=>{const o=O(),a=d,b=s>0?o.hi:o.lo;dir=s;tw&&tw.stop();tw=tween(1700*Math.max(.35,Math.abs(b-a)/(o.hi-o.lo)),q=>{d=a+(b-a)*q;ui();});};
+ $('#mvA').onclick=()=>go(1);$('#mvB').onclick=()=>go(-1);$('#mvAll').onchange=()=>v.dirty=true;R.addEventListener('input',()=>{tw&&tw.stop();const o=O(),n=o.lo+(o.hi-o.lo)*R.value/100;if(Math.abs(n-d)>.01)dir=n>d?1:-1;d=n;ui();});
+ $('#mvJ').addEventListener('click',e=>{const b=e.target.closest('button');if(b)set(b.dataset.k);});
+ $$('#oppBody tr').forEach((r,i)=>{const c=r.cells[0],t=c.textContent;c.innerHTML=`<button type="button" class="lk">${t}</button>`;c.firstChild.setAttribute('aria-label',`Show ${t} ${OPP[i][1]} in the simulator`);c.firstChild.addEventListener('click',()=>{set(RK[i]);box.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});});});
+ set('elF');}
+
+/* ---------- atlas ---------- */
+const RG={all:["Whole body",{yaw:0,t:[0,82,0],dist:480}],head:["Head and neck",{yaw:.5,t:[0,160,0],dist:96}],chest:["Chest",{yaw:.2,t:[0,131,0],dist:140}],abd:["Abdomen",{yaw:.3,t:[0,105,0],dist:135}],back:["Back",{yaw:3.14,t:[0,125,0],dist:200}],arm:["Upper limb",{yaw:.9,t:[21,113,0],dist:190}],leg:["Lower limb",{yaw:.5,t:[6,50,0],dist:245}]};
+
+function atlas3(){const figs=$('#figs');figs.className='figs3';figs.innerHTML=stage('at3','Muscles of the whole body. Select a muscle to read about it, or use the list of names below.',680);
+ const tools=document.createElement('div');tools.className='attools';tools.innerHTML=`<div class="chips" id="atR" role="group" aria-label="Body region">${Object.keys(RG).map(k=>`<button type="button" data-r="${k}" aria-pressed="${k==='all'}">${RG[k][0]}</button>`).join('')}</div><div class="atrow"><div class="seg" id="atL" role="group" aria-label="Layer shown">${['Skin','Superficial muscles','Deep muscles','Skeleton'].map((t,i)=>`<button type="button" data-l="${i}" aria-pressed="${i===1}">${t}</button>`).join('')}</div><label class="pull">Pull apart<input type="range" id="atP" min="0" max="100" value="0"></label></div><div class="atrow" id="atAct"><button class="btn ghost small" type="button" id="atIso" aria-pressed="false" disabled>Isolate</button><button class="btn ghost small" type="button" id="atHide" disabled>Hide muscle</button><button class="btn ghost small" type="button" id="atUndo" disabled>Undo hide</button><button class="btn ghost small" type="button" id="atAll">Show everything</button></div>`;
+ figs.closest('.atlas').before(tools);
+ let sel=null,bad=null,hint=null,iso=false,hid=[],layer=1,rg='all',pull=0,ov=null,mxy=[0,0],pl=null,tw=null;const inR=id=>rg==='all'||MU[id].rg===rg||(rg==='head'&&id==='trap')||(rg==='back'&&['erec','tlf','rhom','infra','tmaj'].includes(id))||(rg==='abd'&&['serr'].includes(id))||(rg==='leg'&&['itb','pat'].includes(id));
+ const vis=id=>{if(iso&&sel&&!pl)return id===sel;if(pl)return true;if(hid.includes(id))return false;if(layer===3)return id===sel;if(layer===2)return MU[id].ly===1||['infra','tmaj','serr','vl','vm','sol','flex','ext','tri','add','gmed','infh','sple','mass','temp','bucc','occ','ooris','ham','ta','edl','fib'].includes(id)||id===sel;return MU[id].ly===0||id===sel&&true;};
+ const v=wire(new View($('#at3'),{yaw:0,pitch:.03,dist:480,t:[0,82,0],fit:.7,foot:60,zmax:560,items(){const L=[],P=pl?MO[pl.k].pose(pl.d):undefined,solo=(iso&&sel)||pl||layer>=2;
+   for(const id in MU){if(!vis(id))continue;const c=MESH[id];if(!c)continue;const on=id===sel,off=!inR(id)&&!on;if(off&&(solo||pull>0))continue;let e={id};if(FA[id]&&pl)continue;
+    if(on)e=pl?{id,act:1.1*Math.abs(pl.f),c:[.18,.66,.42],tint:[.1,.72,.45],ti:.35}:{id,c:[.10,.62,.40],tint:[.05,.66,.42],ti:.45};else if(id===bad)e={id,c:[.6,.65,.72],tint:[.6,.65,.72],ti:.6};else if(id===hint)e={id,c:[.10,.36,.85],tint:[.05,.35,.85],ti:.5};else if(pl)e={a:.0,fr:.0,skip:1};else if(off)e={id,c:[.78,.62,.57],tint:[.84,.77,.73],ti:.42};else if(id===ov&&mode==='explore')e={id,c:[.92,.36,.28]};
+    if(e.skip)continue;const w=pull*(MU[id].rg==='head'?.05:.17),q=c.cen,n=hyp(q[0]*.8,q[2])||1,ox=[q[0]/n*w*.9,(q[1]-95)*pull*.0009,q[2]/n*w*1.25];const dp=MU[id].ly?.45:1;const one=pl&&(pl.k==='nk'||pl.k==='twist');if(on&&pl&&id==='delt')e.pu=1.1*pl.f;for(const s of[1,-1])L.push({m:id,mir:s,pose:P,o:[ox[0]*s*dp,ox[1]*dp,ox[2]*dp],...(one&&s<0?{id}:e)});}
+   boneItems(L,{pose:P});if(!solo&&!pull&&!hid.length)soft(L,{core:1});else if(!iso&&!pl&&layer<2&&!pull)soft(L,{});
+   if(layer===0&&!pl)L.push({m:'x_skin',a:.76,fr:.24,c:[.86,.64,.53]});return L;},
+  hover(id){if(ov!==id){ov=id;this.cv.style.cursor=id?'pointer':'grab';this.dirty=true;}},pick(id){if(id)choose3(id);},
+  over(x){if(sel&&(mode==='explore')){const P=pl?MO[pl.k].pose(pl.d):undefined;if(MU[sel].ch&&!FA[sel]&&(iso||pl||layer>1)&&M[sel]){const s=this.near();const e=ends(sel,P,pl?1:s);labels(x,this,[{t:'Origin',p:this.proj(e[0]),c:col('--navy')},{t:'Insertion',p:this.proj(e[1]),c:col('--green')}]);}}
+   if(ov&&mode==='explore'&&NAME(ov)&&this.mx)pill(x,NAME(ov),cl(this.mx[0],90,this.w-90),Math.max(18,this.mx[1]-26));}}));
+ v.near=()=>1;v.cv.addEventListener('pointermove',e=>{const r=v.cv.getBoundingClientRect();v.mx=[e.clientX-r.left,e.clientY-r.top];if(ov)v.dirty=true;});
+ const press=(q,b)=>$$(q).forEach(z=>z.setAttribute('aria-pressed',z===b));
+ const ui=()=>{$('#atIso').disabled=$('#atHide').disabled=!sel||mode==='find';$('#atIso').setAttribute('aria-pressed',iso);$('#atUndo').disabled=!hid.length;v.dirty=true;};
+ const region=k=>{rg=k;press('#atR button',$(`#atR [data-r="${k}"]`));v.home=Object.assign({pitch:.03},RG[k][1]);v.to(v.home);v.dirty=true;};
+ const setL=l=>{layer=l;press('#atL button',$(`#atL [data-l="${l}"]`));v.dirty=true;};
+ const face=id=>{const m=MESH[id],c=m.cen,back=Math.atan2(c[0]*(MU[id].ch==='N'?.5:0)+0,c[2]);let y=c[2]<-1.2?Math.PI-.35:c[2]<1.2&&Math.abs(c[0])>6?1.15:.35;if(['gmax','ham','gas','sol','tri','lat','trap','erec','rhom','infra','tmaj','sple','tlf'].includes(id))y=2.75;const r=RG[MU[id].rg][1];v.to({yaw:y,pitch:.04,t:[c[0]*.6,c[1],0],dist:Math.max(95,r.dist*.85)});};
+ $('#atR').onclick=e=>{const b=e.target.closest('button');if(b){stopPl();region(b.dataset.r);}};$('#atL').onclick=e=>{const b=e.target.closest('button');if(b){stopPl();setL(+b.dataset.l);}};$('#atP').oninput=e=>{pull=+e.target.value;v.dirty=true;};
+ $('#atIso').onclick=()=>{stopPl();iso=!iso;ui();};$('#atHide').onclick=()=>{if(sel){stopPl();hid.push(sel);sel=null;iso=false;introPanel();ui();}};$('#atUndo').onclick=()=>{hid.pop();ui();};const all=()=>{stopPl();hid=[];iso=false;pull=0;$('#atP').value=0;setL(1);region('all');ui();};$('#atAll').onclick=()=>{all();if(mode==='explore'){sel=null;introPanel();ui();}};
+ function stopPl(){tw&&tw.stop();tw=null;pl=null;const b=$('#atPlay');if(b)b.textContent='Watch it contract';v.dirty=true;}
+ function play(){const A=ACT[sel];if(!A)return;const o=MO[A[0]];if(pl)stopPl();pl={k:A[0],d:A[1],f:0};v.to({yaw:o.cam.yaw,pitch:.05,t:o.cam.t,dist:o.cam.dist});$('#atPlay').textContent='Contracting';const up=()=>tw=tween(1700,q=>{if(!pl)return;pl.d=A[1]+(A[2]-A[1])*q;pl.f=q;v.dirty=true;},()=>{const b=$('#atPlay');if(b)b.textContent='Watch again';});if(motionOn)setTimeout(()=>{if(pl)up();},600);else up();}
+ function panel(id){const m=M[id]||XM[id],P=$('#infoPanel');if(!m){P.innerHTML=`<div class="tag">Connective tissue</div><h3>${FA[id][0]}</h3><p>${FA[id][1]}</p>`;return;}
+  if(M[id])info(id);else P.innerHTML=`<div class="tag">${m.r}</div><h3>${m.n}</h3><p class="xt">Extra muscle. It is here for reference and is not counted in your progress.</p><dl><div><dt>Origin</dt><dd>${m.o}</dd></div><div><dt>Insertion</dt><dd>${m.i}</dd></div><div><dt>Action</dt><dd>${m.a}</dd></div><div><dt>Joint crossed and side</dt><dd>${m.j}</dd></div><div><dt>Main antagonist</dt><dd>${m.x}</dd></div><div><dt>Remember it</dt><dd>${m.t}</dd></div></dl>`;
+  if(ACT[id]){const b=document.createElement('button');b.type='button';b.className='btn';b.id='atPlay';b.textContent='Watch it contract';b.style.marginTop='14px';P.querySelector('h3').after(b);b.onclick=play;}}
+ function choose3(id,fromList){
+  if(mode==='explore'){stopPl();sel=id;hid=hid.filter(q=>q!==id);if(rg!=='all'&&!inR(id))region('all');panel(id);if(M[id]&&!S.explored.includes(id)){S.explored.push(id);save(false);}explored();if(fromList)face(id);ui();return;}
+  if(!find||find.locked)return;const target=find.list[find.k];find.locked=true;
+  if(id===target){find.score++;sel=id;findPanel(`<strong style="color:var(--green-ink)">Found it.</strong> That’s the ${NAME(id)}.`);}
+  else{bad=id;hint=target;face(target);findPanel(`<strong style="color:var(--bad)">That’s the ${NAME(id)}.</strong> The ${M[target].n} is shown in blue.`);}ui();}
+ AT={choose:choose3,clear(){sel=bad=hint=null;ui();},mode(m){stopPl();sel=bad=hint=null;all();tools.classList.toggle('finding',m==='find');ui();},v};
+ ui();}
+
+/* ---------- position predicts action ---------- */
+const SM={r1:['bic','elF',8,118],r2:['tri','elF',105,4],r3:['delt','shA',4,82],r4:['gmax','hiF',45,-18],r5:['rf','hiF',-10,62],r6:['rf','knE',-80,0],r7:['ham','knE',0,-92],r8:['ta','anD',-25,21],r9:['gas','anD',5,-44],r10:['add','hiA',36,-6],r11:['gmed','hiA',-4,38]};
+
+function reason3(host){const w=document.createElement('div');w.innerHTML=stage('rs3','Skeleton with one muscle crossing the joint.',420,'',false);let cur=null,d=0,f=0,tw=null;
+ RS={el:w,show(id,done){const q=SM[id];tw&&tw.stop();cur=id;d=done?q[3]:q[2];f=done?1:0;const c=MO[q[1]].cam;if(this.v){this.v.home={yaw:c.yaw>1?1.3:.24,pitch:.06,dist:c.dist*(q[1]==='anD'||q[1]==='shA'?1.2:q[0]==='rf'?1.08:.98),t:q[1]==='anD'?[10,21,1]:q[1]==='shA'?[25,126,0]:q[1]==='knE'?[9,63,-4]:c.t};this.v.to(this.v.home,true);}},play(){const q=SM[cur];tw&&tw.stop();tw=tween(1700,k=>{d=q[2]+(q[3]-q[2])*k;f=k;RS.v.dirty=true;});}};
+ $('#scFig').innerHTML='';$('#scFig').append(w);
+ RS.v=wire(new View($('#rs3'),{fit:.9,foot:58,items(){const q=SM[cur],o=MO[q[1]],P=o.pose(d),L=[],only=o.ch==='A'?['ribs','stern','spine','clav','scap','hum','fore','hand']:['spine','pelv','fem','pate','tib','foot'];boneItems(L,{pose:P,only,one:1});L.push({m:q[0],pose:P,act:f,pu:q[0]==='delt'?1.1*f:0,c:[.74+.16*f,.22+.05*f,.17]});if(['rf','vl','vm'].includes(q[0]))L.push({m:'pat',pose:P});const J=JP[o.J],lat=q[1]==='hiA'||q[1]==='shA';L.push({m:lat?'x_plS':'x_plC',o:J,a:.26,mode:7,c:[.45,.62,.9]});return L;},
+  over(x){const q=SM[cur],o=MO[q[1]],J=JP[o.J],s=SC[scIdx],lat=s.sideA==='Lateral',a=this.proj(lat?[J[0]+15,J[1]+12,J[2]]:[J[0],J[1]+12,J[2]+15]),b=this.proj(lat?[J[0]-15,J[1]+12,J[2]]:[J[0],J[1]+12,J[2]-15]);const e=ends(q[0],o.pose(d));labels(x,this,[{t:'Origin (fixed)',p:this.proj(e[0]),c:col('--navy')},{t:'Insertion (moves)',p:this.proj(e[1]),c:col('--green')}],64);const cx=z=>cl(z,52,this.w-52);if(Math.abs(a[0]-b[0])>90){pill(x,s.sideA,a[0]<b[0]?54:this.w-54,22,{bd:col('--sideA'),z:14,w:700});pill(x,s.sideB,a[0]<b[0]?this.w-54:54,22,{bd:col('--sideB'),z:14,w:700});}}}));}
+/* ---------- from whole muscle to sarcomere ---------- */
+/* many rods in one mesh: {y,z,r,x0,x1,cap,taper} running along x */
+function rods(R,o={}){const n=o.n||16,P=[],V=[],I=[],V2=[];R.forEach((q,qi)=>{const L=q.pts||[[q.x0,0],[q.x1,0]],b0=P.length/3,seg=o.seg||1,rows=[];for(let j=0;j<=seg;j++){const t=j/seg,x=q.x0+(q.x1-q.x0)*t,rr=q.rf?q.rf(x):q.r,dy=q.bend?q.bend(x):[0,0];rows.push([x,q.y+dy[0],q.z+dy[1],rr]);}
+  rows.forEach(w=>{for(let i=0;i<=n;i++){const a=i/n*2*Math.PI,k=1+(o.lump?.05*Math.sin(a*3+qi*2.1)+.04*Math.sin(a*2+qi):0);P.push(w[0],w[1]+Math.cos(a)*w[3]*k,w[2]+Math.sin(a)*w[3]*k);V.push(i/n+qi*.37,w[0],0,1);}});
+  const W=n+1;for(let j=0;j<seg;j++)for(let i=0;i<n;i++){const a=b0+j*W+i,b=a+1,c=a+W,d=c+1;I.push(a,b,d,a,d,c);}});return finish({P,V,I,mid:null},{});}
+function discs(R,o={}){const n=o.n||20,P=[],V=[],I=[],N=[];R.forEach((q,qi)=>{const b=P.length/3,s=q.s||1;P.push(q.x+(o.dome||0)*q.r*s,q.y,q.z);V.push(q.y,q.z,0,1);N.push(s,0,0);for(let i=0;i<n;i++){const a=i/n*2*Math.PI,k=1+(o.lump?.05*Math.sin(a*3+qi*2.1)+.04*Math.sin(a*2+qi):0);P.push(q.x,q.y+Math.cos(a)*q.r*k,q.z+Math.sin(a)*q.r*k);V.push(q.y+Math.cos(a)*q.r*k,q.z+Math.sin(a)*q.r*k,0,1);N.push(s*.8,Math.cos(a)*.6*(o.dome?1:0),Math.sin(a)*.6*(o.dome?1:0));I.push(b,b+1+i,b+1+(i+1)%n);}});return{P:new Float32Array(P),V:new Float32Array(V),N:new Float32Array(N),I:new Uint32Array(I)};}
+function balls(R,nu=7,nv=5){const P=[],V=[],I=[],N=[];R.forEach(q=>{const b=P.length/3,W=nu+1;for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const t=j/nv*Math.PI,a=i/nu*2*Math.PI,n=[Math.cos(t),Math.sin(t)*Math.cos(a),Math.sin(t)*Math.sin(a)],r=q.r3||[q.r,q.r,q.r];P.push(q.x+n[0]*r[0],q.y+n[1]*r[1],q.z+n[2]*r[2]);const m=[n[0]/r[0],n[1]/r[1],n[2]/r[2]],l=hyp(...m);N.push(m[0]/l,m[1]/l,m[2]/l);V.push(0,0,0,1);}for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=b+j*W+i;I.push(a,a+1,a+W+1,a,a+W+1,a+W);}});return{P:new Float32Array(P),V:new Float32Array(V),N:new Float32Array(N),I:new Uint32Array(I)};}
+const hexes=(n,s)=>{const o=[];for(let q=-n;q<=n;q++)for(let r=-n;r<=n;r++){if(Math.abs(q+r)>n)continue;o.push([s*(q+r/2),s*r*.866]);}return o.sort((a,b)=>hyp(...a)-hyp(...b));};
+const rnd=i=>{const s=Math.sin(i*127.1+3.3)*43758.5;return s-Math.floor(s);};
+const ZM=(id,g,o)=>{MESH[id]=Object.assign(GLX.up(g),{ch:'N'},o);};
+const PALE=[.93,.86,.76],PER=[.88,.76,.62],FIB=[.72,.24,.21];
+function buildLadder(){
+ {/* 2: a muscle cut across, with fascicles standing out of it */const H=hexes(2,1.42),pull=3,len=H.map((h,i)=>i===pull?8.6:1.1+1.7*rnd(i+4)-hyp(...h)*.18),taper=x=>x<-3?3.62-2.7*Math.pow(sst(-3,-10.5,x),1.1)-0:3.62;
+  ZM('f_epi',rods([{y:0,z:0,x0:-13,x1:.2,r:1,rf:x=>.9+2.85*sst(-12,-4.4,x)}],{seg:40,n:44}),{mode:5,c:PALE,x:[26,0,1,0]});
+  ZM('f_red',rods([{y:0,z:0,x0:-11,x1:.35,r:1,rf:x=>.86+2.72*sst(-12,-4.4,x)}],{seg:30,n:44}),{mode:5,c:FIB,x:[60,0,0,0]});
+  ZM('f_face',discs([{x:.36,y:0,z:0,r:3.58}],{n:44}),{mode:5,c:PER,x:[3,0,1,0]});
+  ZM('f_per',rods(H.map((h,i)=>({y:h[0],z:h[1],x0:0,x1:len[i]-.5,r:.67})),{n:20,lump:1}),{mode:5,c:PER,x:[12,0,1,0]});
+  ZM('f_fas',rods(H.map((h,i)=>({y:h[0],z:h[1],x0:0,x1:len[i],r:.6})),{n:20,lump:1}),{mode:5,c:FIB,x:[34,0,0,0]});
+  ZM('f_cap',discs(H.map((h,i)=>({x:len[i]+.005,y:h[0],z:h[1],r:.6})),{n:20,lump:1}),{mode:6,c:[.78,.30,.26],tint:[.97,.88,.80],k:6.5});
+  buildLadder.f={tip:[len[pull],...H[pull]],h:H,len};}
+ {/* 3: one fascicle, one fibre drawn out */const H=hexes(3,.86),pull=6,len=H.map((h,i)=>i===pull?9.6:.8+1.5*rnd(i+9)-hyp(...h)*.1);
+  ZM('m_per',rods([{y:0,z:0,x0:-9,x1:.1,r:3.15}],{seg:14,n:44}),{mode:5,c:PER,x:[26,0,1,0]});ZM('m_face',discs([{x:.12,y:0,z:0,r:3.1}],{n:44}),{mode:5,c:[.95,.88,.82],x:[3,0,1,0]});
+  ZM('m_endo',rods(H.map((h,i)=>({y:h[0],z:h[1],x0:0,x1:len[i]-(i===pull?6.4:.35),r:.405})),{n:16}),{mode:5,c:[.95,.88,.82],x:[5,0,1,0]});
+  ZM('m_fib',rods(H.map((h,i)=>({y:h[0],z:h[1],x0:0,x1:len[i],r:.365})),{n:18,seg:2}),{mode:5,c:[.74,.27,.24],tint:[.93,.62,.55],k:3.4,x:[16,.8,0,0]});
+  ZM('m_cap',discs(H.map((h,i)=>({x:len[i]+.004,y:h[0],z:h[1],r:.365})),{n:18}),{mode:6,c:[.80,.34,.30],tint:[.96,.80,.74],k:16});
+  const nu=[],h=H[pull];for(let i=0;i<7;i++){const a=[.9,2.2,.3,1.5,2.6,.7,1.9][i];nu.push({x:2.7+i*.98,y:h[0]+Math.sin(a)*.35,z:h[1]+Math.cos(a)*.35,r3:[.24,.1+.05*Math.abs(Math.cos(a)),.1+.05*Math.abs(Math.sin(a))]});}H.forEach((p,i)=>{if(i===pull||len[i]<.9)return;const a=i*2.4;nu.push({x:len[i]*.6+.1,y:p[0]+Math.sin(a)*.35,z:p[1]+Math.cos(a)*.35,r3:[.2,.1,.1]});});
+  ZM('m_nuc',balls(nu,10,7),{mode:7,c:[.22,.22,.52]});buildLadder.m={h,len:len[pull],nu:nu[2],e:H[14],el:len[14]};}
+ {/* 4: one fibre opened to show myofibrils */const H=hexes(2,1.3),pull=1,len=H.map((h,i)=>i===pull?9.2:1.6+1.8*rnd(i+21)-hyp(...h)*.15);
+  ZM('y_sar',rods([{y:0,z:0,x0:-9,x1:.2,r:3.42}],{seg:30,n:48}),{mode:5,c:[.86,.52,.46],tint:[.95,.74,.68],k:.62,x:[20,.75,1,0]});ZM('y_face',discs([{x:.2,y:0,z:0,r:3.4}],{n:48}),{mode:5,c:[.93,.72,.66],x:[3,0,0,0]});
+  ZM('y_rim',rods([{y:0,z:0,x0:-.1,x1:.32,r:3.5}],{n:48}),{mode:5,c:[.96,.85,.72],x:[5,0,0,0]});
+  ZM('y_myo',rods(H.map((h,i)=>({y:h[0],z:h[1],x0:0,x1:len[i],r:.58})),{n:22,seg:2}),{mode:5,c:[.62,.17,.20],tint:[.97,.79,.73],k:.62,x:[12,1,0,0]});
+  ZM('y_cap',discs(H.map((h,i)=>({x:len[i]+.004,y:h[0],z:h[1],r:.58})),{n:22}),{mode:6,c:[.70,.24,.26],tint:[.95,.76,.70],k:13});
+  ZM('y_nuc',balls([0,1,2].map(i=>({x:-6.4+i*2.5,y:Math.sin(.5+i*.55)*3.38,z:Math.cos(.5+i*.55)*3.38,r3:[.75,.36,.36]})),16,10),{mode:7,c:[.22,.22,.52]});buildLadder.y={h:H[pull],len:len[pull],H,L:len};}
+ {/* 5: sarcomere. Half-length 5 at rest, thick filament half 2.75, thin filament 3.75 */const A=1.5,T=[[0,0],...[0,1,2,3,4,5].map(i=>[A*Math.cos(i*Math.PI/3),A*Math.sin(i*Math.PI/3)])],th=[];T.forEach(t=>{for(let i=0;i<6;i++){const a=(i+.5)*Math.PI/3,p=[t[0]+.866*Math.cos(a),t[1]+.866*Math.sin(a)];if(!th.some(q=>hyp(q[0]-p[0],q[1]-p[1])<.1))th.push(p);}});
+  ZM('s_thick',rods(T.map(t=>({y:t[0],z:t[1],x0:-2.75,x1:2.75,r:.15,rf:x=>.15*(1-.55*sst(2.3,2.75,Math.abs(x)))})),{n:12,seg:30}),{mode:7,c:[.20,.38,.78]});
+  const hd=s=>{const o=[];T.forEach((t,ti)=>{for(let k=0;k<17;k++){const x=.42+k*.137;for(let j=0;j<2;j++){const a=k*1.047+j*Math.PI+ti;o.push({x:s*x,y:t[0]+Math.cos(a)*.24,z:t[1]+Math.sin(a)*.24,r3:[.05,.1,.1]},{x:s*(x+.05),y:t[0]+Math.cos(a)*.38,z:t[1]+Math.sin(a)*.38,r3:[.1,.075,.075]});}}});return o;};
+  ZM('s_hdL',balls(hd(-1),6,4),{mode:7,c:[.33,.55,.93]});ZM('s_hdR',balls(hd(1),6,4),{mode:7,c:[.33,.55,.93]});
+  const bd=s=>{const o=[];th.forEach((t,ti)=>{for(let k=0;k<30;k++){const x=k*.127;for(let j=0;j<2;j++){const a=k*.48+j*Math.PI+ti;o.push({x:s*x,y:t[0]+Math.cos(a)*.062,z:t[1]+Math.sin(a)*.062,r:.082});}}});return o;};
+  ZM('s_thL',balls(bd(1),6,4),{mode:7,c:[.10,.68,.45]});ZM('s_thR',balls(bd(-1),6,4),{mode:7,c:[.10,.68,.45]});
+  const zd=[];th.forEach((p,i)=>th.forEach((q,j)=>{if(j>i&&hyp(p[0]-q[0],p[1]-q[1])<.95)zd.push([p,q]);}));
+  const zp=(x,y,z)=>{let d=9;for(const[p,q]of zd)d=Math.min(d,cap(x,y,z,0,p[0],p[1],0,q[0],q[1],.1,.1));return d;};ZM('s_z',meshOf(zp,[-.2,.2,-2.7,2.7,-2.7,2.7],.075),{mode:7,c:[.32,.34,.44]});
+  const ml=(x,y,z)=>{let d=9;T.forEach((p,i)=>T.forEach((q,j)=>{if(j>i&&hyp(p[0]-q[0],p[1]-q[1])<1.6)d=Math.min(d,cap(x,y,z,0,p[0],p[1],0,q[0],q[1],.05,.05));}));return d;};ZM('s_m',meshOf(ml,[-.12,.12,-1.8,1.8,-1.8,1.8],.055),{mode:7,c:[.60,.50,.80]});buildLadder.s={th};}
+}
+
+function ladder3(){const el=$('#zoomSvg');el.innerHTML=stage('zm3','A skeletal muscle seen at five levels, from the whole muscle to one sarcomere.',430,'',false);let lv=0,c=S._sarc||0,ph=0,play=false,fade=1;
+ const HM=[{yaw:.5,pitch:.05,dist:112,t:[21,124,2]},{yaw:.62,pitch:.22,dist:38,t:[-1.2,0,0]},{yaw:.62,pitch:.22,dist:36,t:[1.4,0,0]},{yaw:.62,pitch:.2,dist:37,t:[1.2,0,0]},{yaw:.42,pitch:.2,dist:27,t:[0,-.35,0]}];
+ const v=wire(new View($('#zm3'),Object.assign({fit:1.18,foot:58,zmin:12},HM[0],{items(){const L=[],B=o=>L.push(o);
+   if(lv===0){boneItems(L,{one:1,only:['clav','scap','hum','fore']});B({m:'bic'});}
+   if(lv===1)['f_red','f_epi','f_face','f_per','f_fas','f_cap'].forEach(m=>m==='f_red'?0:B({m,x:MESH[m].x}));
+   if(lv===2)['m_per','m_face','m_endo','m_fib','m_cap','m_nuc'].forEach(m=>B({m,x:MESH[m].x}));
+   if(lv===3)['y_sar','y_face','y_rim','y_myo','y_cap','y_nuc'].forEach(m=>B({m,x:MESH[m].x}));
+   if(lv===4){const h=5-1.5*c,w=play&&motionOn?.05*Math.sin(ph*9):0;B({m:'s_thick'});B({m:'s_hdL',o:[-w,0,0]});B({m:'s_hdR',o:[w,0,0]});B({m:'s_m'});B({m:'s_thL',o:[-h,0,0]});B({m:'s_thR',o:[h,0,0]});B({m:'s_z',o:[-h,0,0]});B({m:'s_z',o:[h,0,0]});}
+   return L;},
+  anim(dt){let r=false;if(fade<1){fade=Math.min(1,fade+dt*2.2);this.cv.style.opacity=fade;r=true;}if(lv===4&&play&&motionOn){ph+=dt;c=.5-.5*Math.cos(ph*1.3);S._sarc=c;Z3.sync();r=true;}return r;},
+  over(x){const p=(a,b,d)=>this.proj([a,b,d]),K=buildLadder;let L=[];
+   if(lv===0){const m=MESH.bic.mid;L=[{t:'Tendon',p:this.proj(m[1][0])},{t:'Belly',p:this.proj(m[10][0])},{t:'Epimysium (sheath)',p:this.proj([m[13][0][0]+1.6,m[13][0][1],m[13][0][2]+.4]),s:1},{t:'Bone',p:p(23.9,117,-1),s:1},{t:'Tendon',p:this.proj(m[19][0]),s:0}];}
+   if(lv===1){const f=K.f;L=[{t:'Epimysium',p:p(-3,2.6,2.6),s:0},{t:'Perimysium',p:p(3.2,f.tip[1]+.5,f.tip[2]+.35)},{t:'One fascicle',p:p(6.6,f.tip[1]+.2,f.tip[2]+.5),s:1},{t:'Muscle fibers',p:p(f.len[1]+.05,f.h[1][0]-.1,f.h[1][1]),s:1},{t:'Toward the tendon',p:p(-8.4,.9,1),s:0}];}
+   if(lv===2){const f=K.m;L=[{t:'Perimysium',p:p(-3,2.2,2.2),s:0},{t:'Endomysium',p:p(2.2,f.h[0]+.3,f.h[1]+.25)},{t:'Nucleus',p:p(f.nu.x,f.nu.y+.05,f.nu.z+.1),s:1},{t:'Sarcolemma',p:p(6.9,f.h[0]-.32,f.h[1]+.15),s:1},{t:'One muscle fiber',p:p(9.2,f.h[0]+.1,f.h[1]+.3),s:1}];}
+   if(lv===3){const f=K.y,q=f.h,s=1/.62,z=i=>i*s;L=[{t:'Sarcolemma',p:p(-2,2.4,2.4),s:0},{t:'Nucleus',p:p(-6.4,Math.sin(.5)*3.6,Math.cos(.5)*3.6),s:0},{t:'One myofibril',p:p(f.L[5],f.H[5][0],f.H[5][1]),s:0},{t:'A band (dark)',p:p(z(2.5),q[0]+.3,q[1]+.48),s:1},{t:'I band (light)',p:p(z(4)+.17,q[0]-.1,q[1]+.58),s:1}];
+    const a=p(z(3),q[0]-.75,q[1]+.3),b=p(z(4),q[0]-.75,q[1]+.3);x.strokeStyle=col('--navy');x.lineWidth=2.4;x.beginPath();x.moveTo(a[0],a[1]-6);x.lineTo(a[0],a[1]+2);x.lineTo(b[0],b[1]+2);x.lineTo(b[0],b[1]-6);x.stroke();pill(x,'One sarcomere (Z to Z)',(a[0]+b[0])/2,Math.max(a[1],b[1])+20,{bd:col('--navy')});}
+   if(lv===4){const h=5-1.5*c,Y=2.75,top=(X,t,o)=>{const q=p(X,Y,0);pill(x,t,q[0],q[1]-14,o);};const wide=Math.abs(p(h,0,0)[0]-p(-h,0,0)[0])>this.w*.34;if(wide){top(-h,'Z disc');top(h,'Z disc');top(0,'M line');}const br=(a,b,y,t,cc)=>{if(b-a<.25||!wide)return;const P=p(a,-2.75-y,0),Q=p(b,-2.75-y,0);x.strokeStyle=cc;x.lineWidth=3;x.beginPath();x.moveTo(P[0]+1.5,P[1]);x.lineTo(Q[0]-1.5,Q[1]);x.stroke();pill(x,t,(P[0]+Q[0])/2,(P[1]+Q[1])/2+16,{z:12,bd:cc});};br(-h,-2.75,.1,'I band',col('--green'));br(2.75,h,.1,'I band',col('--green'));const t=h-3.75;br(-t,t,.1,'H zone',col('--muted'));br(-2.75,2.75,1.35,'A band',col('--navy'));
+    pill(x,'Thin filament (actin)',12,20,{al:'l',bd:'#1aad73',z:12});pill(x,'Thick filament (myosin)',this.w-12,20,{al:'r',bd:'#3361c7',z:12});return;}
+   if(this.w<360)L.forEach(l=>l.t=l.t.replace(' (sheath)','').replace('Toward the tendon','To tendon'));labels(x,this,L);}})));
+ Z3={show(i){const deeper=i>lv;lv=i;play=false;v.home=Object.assign({},HM[i]);v.to(v.home,true);if(motionOn){v.dist=HM[i].dist*(deeper?1.75:.6);fade=.05;v.cv.style.opacity=.05;v.to(v.home);}v.dirty=true;},set(q){c=q;play=false;v.dirty=true;},sync(){const r=$('#sarcRange');if(r){r.value=Math.round(c*100);$('#sarcRead').textContent=this.txt();}},txt(){return`Sarcomere length ${Math.round(100-30*c)}% of resting. The A band stays the same; the I bands and H zone shrink.`;},
+  toggle(b){play=!play;if(play)ph=Math.acos(1-2*c)/1.3;b.textContent=play?'Pause':'Contract and relax';v.dirty=true;if(play&&!motionOn){play=false;b.textContent='Contract and relax';c=c>.5?0:1;S._sarc=c;Z3.sync();}},end(){v.to({yaw:1.5,pitch:.05,dist:30});}};}
+/* ---------- build everything a little at a time, then show it ---------- */
+const nap=()=>new Promise(r=>setTimeout(r,0));
+async function boot3(){
+ hero3();ladder3();showZoom(zoomIdx);attach3();oppose3();atlas3();reason3();scShow(scIdx);introPanel();explored();requestAnimationFrame(frame);
+ for(const k in MU){buildMuscle(k);}await nap();for(const k in BN){buildBone(k);await nap();}
+ const z=()=>[0,0,0,0],arm=y=>[1,wArm(y),0,1],leg=y=>[1,wKn(y),wAn(y),0];
+ hStrip('x_core',(x,y,z)=>Math.max(skT(x,y,z)+2.1,y-152),[-19,19,84,153,-13,12],1,'N',z,{c:[.34,.10,.10],mode:3});await nap();
+ hStrip('x_corA',(x,y,z)=>Math.max(skA(x,y,z)+2,87-y),[14,34,86,147,-8,6],.8,'A',arm,{c:[.34,.10,.10],mode:3});hStrip('x_corL',(x,y,z)=>Math.max(skL(x,y,z)+2.1,8-y),[0,20,7,99,-10,9],.9,'L',leg,{c:[.34,.10,.10],mode:3});await nap();
+ hStrip('x_head',(x,y,z)=>Math.max(skT(x,y,z)+.42,152-y,-ell(Math.abs(x),y,z,3,166.1,8.4,1.25,.62,1.6)),[-9,9,151,180,-12,12],.4,'N',z,{c:[.86,.66,.57],tint:[.68,.27,.23],ti:.45});await nap();
+ ZM('x_eye',balls([1,-1].map(s=>({x:s*3,y:166.1,z:6.75,r:1.12})),18,12),{mode:7,c:[.95,.95,.94]});ZM('x_iris',balls([1,-1].map(s=>({x:s*3,y:166.1,z:7.66,r3:[.5,.5,.26]})),16,10),{mode:7,c:[.20,.14,.12]});
+ hStrip('x_hand',(x,y,z)=>Math.max(skA(x,y,z)+.3,y-88.4),[27,43,64,90,-3,7],.32,'A',arm,{c:[.87,.76,.66],tint:[.68,.26,.22],ti:.75});await nap();
+ hStrip('x_foot',(x,y,z)=>Math.max(skL(x,y,z)+.32,y-10.6),[5,18,.2,12,-8,19],.34,'L',leg,{c:[.87,.76,.66],tint:[.68,.26,.22],ti:.6});
+ hStrip('x_knee',(x,y,z)=>smax(skL(x,y,z)+1.15,Math.abs(y-49.4)-4.4,.8),[3,17,44,55,-7,8],.4,'L',leg,{c:[.88,.80,.70],tint:[.70,.34,.28],ti:.25});await nap();
+ const bar=meshOf((x,y,z)=>cap(x,y,z,20,75.5,4.4,46,75.5,4.4,.75,.75),[19,47,74,77,3,6],.3),n=bar.P.length/3;bar.W=new Float32Array(n*4);for(let i=0;i<n;i++)bar.W.set([1,1,0,1],i*4);ZM('x_bar',bar,{ch:'A',mode:7,c:[.45,.5,.58]});MESH.x_bar.ch='A';
+ const pl=(q)=>({P:new Float32Array(q.flat()),N:new Float32Array(q.map(()=>[0,0,1]).flat()),I:new Uint32Array([0,1,2,0,2,3])});ZM('x_plC',pl([[-13,-17,0],[13,-17,0],[13,17,0],[-13,17,0]]),{});ZM('x_plS',pl([[0,-17,-13],[0,-17,13],[0,17,13],[0,17,-13]]),{});
+ modelReady=true;$$('.stg').forEach(e=>e.classList.add('rdy'));attach3.reset();$('#mvJ [data-k="elF"]').click();redrawAll();await nap();
+ buildLadder();redrawAll();await nap();hStrip('x_skin',(x,y,z)=>skB(x,y,z),[-42,42,0,180,-14,20],1,'N',z,{c:[.86,.66,.55],mode:2});redrawAll();window.allReady=true;}
+const mb=$('#motionBtn');function setMotion(on){motionOn=on;mb.setAttribute('aria-pressed',!on);mb.textContent=on?'Pause motion':'Play motion';redrawAll();}
+mb.addEventListener('click',()=>setMotion(!motionOn));setMotion(motionOn);$('#themeBtn').addEventListener('click',redrawAll);
+if(GLX)boot3().catch(e=>{console.error(e);});else mb.hidden=true;
 
 ready=true;refresh();
 })();
